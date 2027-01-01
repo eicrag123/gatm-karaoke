@@ -69,6 +69,11 @@
         <div id="player-wrap">
           <div id="player"></div>
           <div id="emoji-layer"></div>
+          <div id="up-next-toast" aria-live="polite">
+            <small>Up Next</small>
+            <strong id="toast-title"></strong>
+            <span id="toast-by"></span>
+          </div>
           <div id="idle">
             <span class="serif">Stage Idle</span>
             <small>Select a track below to start playback.</small>
@@ -139,10 +144,76 @@
     let ytReady = false;
     let currentVideoId = null;
     let latestState = { queue: [], current: null };
+    let wakeLock = null;
+    let upNextTimer = null;
 
     const params = new URLSearchParams(location.search);
     if (params.get('room')) {
       document.getElementById('join-code').value = params.get('room').toUpperCase();
+    }
+
+    // Screen Wake Lock API (keeps Android/tablet screen awake in TV Stage)
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator) || !tvMode) return;
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => {
+          wakeLock = null;
+        });
+      } catch (err) {
+        // Silently ignore if browser blocks wake lock
+      }
+    }
+
+    async function releaseWakeLock() {
+      if (wakeLock) {
+        try {
+          await wakeLock.release();
+        } catch (err) {}
+        wakeLock = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && tvMode) {
+        requestWakeLock();
+      }
+    });
+
+    // "Up Next" 10-Second Preview Toast checker
+    function startUpNextMonitor() {
+      if (upNextTimer) return;
+      upNextTimer = setInterval(() => {
+        const toast = document.getElementById('up-next-toast');
+        if (!toast) return;
+
+        if (!tvMode || !player || !playerReady || !latestState.queue.length || !player.getDuration) {
+          toast.classList.remove('visible');
+          return;
+        }
+
+        const duration = player.getDuration();
+        const currentTime = player.getCurrentTime();
+        const remaining = duration - currentTime;
+
+        if (duration > 0 && remaining > 0 && remaining <= 10) {
+          const nextSong = latestState.queue[0];
+          document.getElementById('toast-title').textContent = nextSong.title;
+          document.getElementById('toast-by').textContent = `by ${nextSong.by} · in ${Math.ceil(remaining)}s`;
+          toast.classList.add('visible');
+        } else {
+          toast.classList.remove('visible');
+        }
+      }, 500);
+    }
+
+    function stopUpNextMonitor() {
+      if (upNextTimer) {
+        clearInterval(upNextTimer);
+        upNextTimer = null;
+      }
+      const toast = document.getElementById('up-next-toast');
+      if (toast) toast.classList.remove('visible');
     }
 
     function onYouTubeIframeAPIReady() {
@@ -160,9 +231,13 @@
           onReady: () => {
             playerReady = true;
             syncVideoPlayer();
+            if (tvMode) startUpNextMonitor();
           },
           onStateChange: (e) => {
-            if (e.data === YT.PlayerState.ENDED) nextSong();
+            if (e.data === YT.PlayerState.ENDED) {
+              document.getElementById('up-next-toast').classList.remove('visible');
+              nextSong();
+            }
           }
         }
       });
@@ -174,10 +249,15 @@
       const btn = document.getElementById('tv-toggle');
       btn.classList.toggle('active', tvMode);
       btn.textContent = tvMode ? 'Hide Stage' : 'TV Stage';
+
       if (tvMode) {
+        requestWakeLock();
         initPlayerIfNeeded();
         syncVideoPlayer();
+        startUpNextMonitor();
       } else {
+        releaseWakeLock();
+        stopUpNextMonitor();
         currentVideoId = null;
         if (player && playerReady && player.stopVideo) player.stopVideo();
       }
@@ -318,10 +398,12 @@
       document.getElementById('idle').style.display = now ? 'none' : 'flex';
       if (now && now.videoId !== currentVideoId) {
         currentVideoId = now.videoId;
+        document.getElementById('up-next-toast').classList.remove('visible');
         player.loadVideoById(now.videoId);
         if (player.playVideo) player.playVideo();
       } else if (!now) {
         currentVideoId = null;
+        document.getElementById('up-next-toast').classList.remove('visible');
         if (player.stopVideo) player.stopVideo();
       }
     }
