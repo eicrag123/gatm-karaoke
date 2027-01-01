@@ -121,6 +121,52 @@ button {
 }
 #idle span { font-size: 1.35rem; color: var(--ink); }
 
+/* "Up Next" 10-Second Preview Toast */
+#up-next-toast {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  max-width: min(320px, calc(100% - 32px));
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(17, 16, 21, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  z-index: 25;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+#up-next-toast.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+#up-next-toast small {
+  display: block;
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brass);
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+#up-next-toast strong {
+  display: block;
+  font-size: 0.86rem;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#up-next-toast span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
 #emoji-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 20; }
 .float-emoji {
   position: absolute; bottom: 14px; font-size: 2.1rem;
@@ -221,4 +267,5 @@ button {
   .track-title { font-size: 0.82rem; }
   .track-sub { font-size: 0.7rem; }
   .action-btn { padding: 0 10px; height: 32px; font-size: 0.74rem; }
+  #up-next-toast { right: 10px; bottom: 10px; padding: 8px 11px; }
 }
