@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>K-Room — Private Suite</title>
+  <title>Encore — Private Stage</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -13,8 +13,8 @@
   <div class="shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-name serif">K-Room</span>
-        <span class="brand-sub">Private Suite</span>
+        <span class="brand-name serif">Encore</span>
+        <span class="brand-sub" id="brand-sub">Private Stage</span>
       </div>
       <div class="topbar-actions">
         <button class="chip brass hidden" id="tv-toggle" onclick="toggleTvMode()">TV Stage</button>
@@ -22,41 +22,63 @@
       </div>
     </header>
 
+    <!-- LOBBY -->
     <section id="lobby" class="lobby-grid">
       <figure class="photo-frame">
-        <img src="https://www.tagvenue.com/resize/47/b7/fit-900-600;86076-vip-room-5-room.jpeg" alt="Listening room seating">
+        <img src="https://www.tagvenue.com/resize/47/b7/fit-900-600;86076-vip-room-5-room.jpeg" alt="Encore private listening suite">
         <figcaption class="photo-caption">
-          <span>Suite Reference</span>
-          <span class="mono">NO LOGIN</span>
+          <span>Private Listening Lounge</span>
+          <span class="mono">NO ACCOUNT</span>
         </figcaption>
       </figure>
 
       <div class="panel">
         <h1 class="serif">Start a session</h1>
-        <p class="lead">One link for guests to queue tracks; one stage toggle when you want the screen.</p>
+        <p class="lead">Configure your private room or enter an active suite.</p>
 
         <div class="field">
-          <label for="guest-name">Your Name</label>
-          <input id="guest-name" placeholder="e.g. MC">
+          <label for="create-room-name">Room Name</label>
+          <input id="create-room-name" maxlength="48" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="create-host-name">Host Name</label>
+          <input id="create-host-name" maxlength="32" autocomplete="off">
         </div>
         <button class="btn-primary" onclick="createRoom()">Create Room</button>
 
-        <div class="sep">or join</div>
+        <div class="sep">or join suite</div>
 
-        <div class="row">
-          <input id="join-code" class="mono" placeholder="ROOM CODE">
-          <button class="btn-primary" onclick="joinRoom(document.getElementById('join-code').value)">Join</button>
+        <div class="grid-2">
+          <div class="field">
+            <label for="join-code">Room Code</label>
+            <input id="join-code" class="mono" maxlength="10" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="join-name">Your Name</label>
+            <input id="join-name" maxlength="32" autocomplete="off">
+          </div>
         </div>
+        <button class="btn-outline" onclick="joinFromForm()">Join Suite</button>
+        <div class="form-error" id="lobby-error"></div>
       </div>
     </section>
 
+    <!-- ACTIVE ROOM -->
     <main id="room-view" class="room-layout hidden">
+      <div class="room-banner">
+        <div>
+          <div class="room-banner-title serif" id="room-name-display">Private Suite</div>
+          <div class="room-banner-meta mono" id="room-meta-display">Code: ---</div>
+        </div>
+        <div class="chip mono" id="guest-badge">Guest</div>
+      </div>
+
       <section id="tv-shell">
         <div id="tv-topbar">
           <div class="tv-meta">
             <span class="tv-code mono" id="tv-room-label">---</span>
             <div class="tv-song">
-              <small>Now Singing</small>
+              <small id="tv-room-name">Now Singing</small>
               <strong id="tv-now-playing">Idle</strong>
             </div>
           </div>
@@ -69,11 +91,19 @@
         <div id="player-wrap">
           <div id="player"></div>
           <div id="emoji-layer"></div>
+
+          <div id="embed-error">
+            <strong>Playback Restricted</strong>
+            <p id="embed-error-msg">Embedding is disabled for this video. Skipping to the next track…</p>
+            <button class="btn-ghost" onclick="skipNowAfterError()">Skip Now</button>
+          </div>
+
           <div id="up-next-toast" aria-live="polite">
             <small>Up Next</small>
             <strong id="toast-title"></strong>
             <span id="toast-by"></span>
           </div>
+
           <div id="idle">
             <span class="serif">Stage Idle</span>
             <small>Select a track below to start playback.</small>
@@ -91,7 +121,7 @@
           <button class="tab active" id="tab-search" onclick="switchTab('search')">Search</button>
           <button class="tab" id="tab-queue" onclick="switchTab('queue')">Queue (<span id="q-count">0</span>)</button>
         </div>
-        <div class="reacts" aria-label="Reactions">
+        <div class="reacts" aria-label="Crowd reactions">
           <button type="button" onclick="sendEmoji('🎤')">🎤</button>
           <button type="button" onclick="sendEmoji('🔥')">🔥</button>
           <button type="button" onclick="sendEmoji('👏')">👏</button>
@@ -103,7 +133,7 @@
           <input id="search-input" placeholder="Search title or artist">
           <button class="btn-primary" type="submit">Search</button>
         </form>
-        <div id="search-results"><div class="empty">Type a song to search YouTube karaoke tracks.</div></div>
+        <div id="search-results"><div class="empty">Enter a song title or artist to search YouTube karaoke tracks.</div></div>
       </section>
 
       <section id="panel-queue" class="box hidden">
@@ -119,10 +149,10 @@
         <div id="queue-list"></div>
 
         <div class="share-foot">
-          <img id="qr-img" alt="Room QR">
+          <img id="qr-img" alt="Room QR Code">
           <div class="share-meta">
             <div class="field" style="margin:0;">
-              <label style="margin-bottom:2px;">Guest Link</label>
+              <label style="margin-bottom:2px;">Guest Invite Link</label>
             </div>
             <div class="share-url mono" id="share-link"></div>
             <button class="btn-ghost" onclick="copyShareLink()">Copy Link</button>
@@ -137,69 +167,90 @@
   <script>
     const socket = io();
     let currentRoom = '';
-    let guestName = 'Guest';
+    let currentRoomName = '';
+    let guestName = '';
     let tvMode = false;
     let player = null;
     let playerReady = false;
     let ytReady = false;
     let currentVideoId = null;
-    let latestState = { queue: [], current: null };
+    let latestState = { roomName: '', queue: [], current: null };
     let wakeLock = null;
     let upNextTimer = null;
+    let errorSkipTimer = null;
 
     const params = new URLSearchParams(location.search);
     if (params.get('room')) {
       document.getElementById('join-code').value = params.get('room').toUpperCase();
     }
 
-    // Screen Wake Lock API (keeps Android/tablet screen awake in TV Stage)
+    function setLobbyError(msg) {
+      document.getElementById('lobby-error').textContent = msg || '';
+    }
+
     async function requestWakeLock() {
       if (!('wakeLock' in navigator) || !tvMode) return;
       try {
         wakeLock = await navigator.wakeLock.request('screen');
-        wakeLock.addEventListener('release', () => {
-          wakeLock = null;
-        });
-      } catch (err) {
-        // Silently ignore if browser blocks wake lock
-      }
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } catch (err) {}
     }
 
     async function releaseWakeLock() {
       if (wakeLock) {
-        try {
-          await wakeLock.release();
-        } catch (err) {}
+        try { await wakeLock.release(); } catch (err) {}
         wakeLock = null;
       }
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && tvMode) {
-        requestWakeLock();
-      }
+      if (document.visibilityState === 'visible' && tvMode) requestWakeLock();
     });
 
-    // "Up Next" 10-Second Preview Toast checker
+    function clearErrorOverlay() {
+      if (errorSkipTimer) {
+        clearTimeout(errorSkipTimer);
+        errorSkipTimer = null;
+      }
+      const el = document.getElementById('embed-error');
+      if (el) el.classList.remove('visible');
+    }
+
+    function skipNowAfterError() {
+      clearErrorOverlay();
+      nextSong();
+    }
+
+    function handleEmbedError() {
+      const box = document.getElementById('embed-error');
+      const msg = document.getElementById('embed-error-msg');
+      if (!box || !msg) return;
+      msg.textContent = 'This video cannot be embedded. Skipping to the next track in 3 seconds…';
+      box.classList.add('visible');
+      if (errorSkipTimer) clearTimeout(errorSkipTimer);
+      errorSkipTimer = setTimeout(() => {
+        clearErrorOverlay();
+        nextSong();
+      }, 3000);
+    }
+
     function startUpNextMonitor() {
       if (upNextTimer) return;
       upNextTimer = setInterval(() => {
         const toast = document.getElementById('up-next-toast');
         if (!toast) return;
-
         if (!tvMode || !player || !playerReady || !latestState.queue.length || !player.getDuration) {
           toast.classList.remove('visible');
           return;
         }
-
         const duration = player.getDuration();
         const currentTime = player.getCurrentTime();
         const remaining = duration - currentTime;
 
         if (duration > 0 && remaining > 0 && remaining <= 10) {
-          const nextSong = latestState.queue[0];
-          document.getElementById('toast-title').textContent = nextSong.title;
-          document.getElementById('toast-by').textContent = `by ${nextSong.by} · in ${Math.ceil(remaining)}s`;
+          const next = latestState.queue[0];
+          document.getElementById('toast-title').textContent = next.title;
+          document.getElementById('toast-by').textContent = `Reserved by ${next.by} · in ${Math.ceil(remaining)}s`;
           toast.classList.add('visible');
         } else {
           toast.classList.remove('visible');
@@ -238,6 +289,9 @@
               document.getElementById('up-next-toast').classList.remove('visible');
               nextSong();
             }
+          },
+          onError: () => {
+            handleEmbedError();
           }
         }
       });
@@ -258,6 +312,7 @@
       } else {
         releaseWakeLock();
         stopUpNextMonitor();
+        clearErrorOverlay();
         currentVideoId = null;
         if (player && playerReady && player.stopVideo) player.stopVideo();
       }
@@ -283,30 +338,76 @@
     });
 
     async function createRoom() {
-      guestName = document.getElementById('guest-name').value.trim() || 'Host';
-      const res = await fetch('/api/create-room', { method: 'POST' });
-      const data = await res.json();
-      joinRoom(data.roomCode);
+      const roomName = document.getElementById('create-room-name').value.trim();
+      const hostName = document.getElementById('create-host-name').value.trim();
+
+      if (!roomName) return setLobbyError('Please enter a room name.');
+      if (!hostName) return setLobbyError('Please enter your host name.');
+      setLobbyError('');
+
+      try {
+        const res = await fetch('/api/create-room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ roomName, hostName })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          return setLobbyError(data.error || 'Could not create room.');
+        }
+        enterRoom(data.roomCode, data.roomName, hostName);
+      } catch {
+        setLobbyError('Network error while creating room.');
+      }
     }
 
-    function joinRoom(code) {
-      const clean = (code || '').trim().toUpperCase();
-      if (!clean) return alert('Enter a room code.');
-      guestName = document.getElementById('guest-name').value.trim() || guestName || 'Guest';
-      currentRoom = clean;
-      socket.emit('join-room', currentRoom);
+    async function joinFromForm() {
+      const code = document.getElementById('join-code').value.trim().toUpperCase();
+      const name = document.getElementById('join-name').value.trim();
+
+      if (!code) return setLobbyError('Please enter a room code.');
+      if (!name) return setLobbyError('Please enter your name before joining.');
+      setLobbyError('');
+
+      let resolvedName = `Suite ${code}`;
+      try {
+        const res = await fetch(`/api/room/${encodeURIComponent(code)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.roomName) resolvedName = data.roomName;
+        }
+      } catch {}
+
+      enterRoom(code, resolvedName, name);
+    }
+
+    function enterRoom(code, roomName, userName) {
+      currentRoom = code;
+      currentRoomName = roomName || `Suite ${code}`;
+      guestName = userName;
+
+      socket.emit('join-room', { roomCode: currentRoom });
+
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('room-view').classList.remove('hidden');
       document.getElementById('tv-toggle').classList.remove('hidden');
-      document.getElementById('room-badge').textContent = clean;
-      document.getElementById('tv-room-label').textContent = clean;
-      const shareUrl = `${location.origin}/?room=${clean}`;
+      document.getElementById('room-badge').textContent = currentRoom;
+      document.getElementById('brand-sub').textContent = currentRoomName;
+      document.getElementById('room-name-display').textContent = currentRoomName;
+      document.getElementById('room-meta-display').textContent = `Room Code: ${currentRoom}`;
+      document.getElementById('guest-badge').textContent = guestName;
+      document.getElementById('tv-room-label').textContent = currentRoom;
+      document.getElementById('tv-room-name').textContent = currentRoomName;
+
+      const shareUrl = `${location.origin}/?room=${currentRoom}`;
       document.getElementById('share-link').textContent = shareUrl;
       document.getElementById('qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(shareUrl)}`;
     }
 
     function copyShareLink() {
-      navigator.clipboard.writeText(document.getElementById('share-link').textContent).then(() => alert('Link copied.'));
+      navigator.clipboard.writeText(document.getElementById('share-link').textContent).then(() => {
+        alert('Invite link copied.');
+      });
     }
 
     function switchTab(tab) {
@@ -333,9 +434,7 @@
       setTimeout(() => el.remove(), 2200);
     }
 
-    socket.on('reaction', ({ emoji }) => {
-      spawnEmoji(emoji);
-    });
+    socket.on('reaction', ({ emoji }) => spawnEmoji(emoji));
 
     function refreshSearchButtons() {
       const hasCurrent = !!latestState.current;
@@ -355,9 +454,9 @@
         const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
         const data = await res.json();
         if (data.error) return (box.innerHTML = `<div class="empty">${escapeHtml(data.error)}</div>`);
-        if (!data.items.length) return (box.innerHTML = '<div class="empty">No results.</div>');
+        if (!data.items.length) return (box.innerHTML = '<div class="empty">No tracks found.</div>');
         const isFirst = !latestState.current;
-        box.innerHTML = data.items.map(item => `
+        box.innerHTML = data.items.map((item) => `
           <div class="track">
             <img src="${item.thumbnail}" alt="">
             <div class="track-info">
@@ -368,7 +467,7 @@
           </div>
         `).join('');
       } catch {
-        box.innerHTML = '<div class="empty">Search failed.</div>';
+        box.innerHTML = '<div class="empty">Search failed. Please try again.</div>';
       }
     }
 
@@ -389,7 +488,7 @@
     function removeSong(songId) { socket.emit('remove-song', { roomCode: currentRoom, songId }); }
 
     function escapeHtml(str) {
-      return (str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      return (str || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
 
     function syncVideoPlayer() {
@@ -398,11 +497,14 @@
       document.getElementById('idle').style.display = now ? 'none' : 'flex';
       if (now && now.videoId !== currentVideoId) {
         currentVideoId = now.videoId;
+        clearErrorOverlay();
         document.getElementById('up-next-toast').classList.remove('visible');
-        player.loadVideoById(now.videoId);
+        const elapsedSec = now.startedAt ? Math.max(0, Math.floor((Date.now() - now.startedAt) / 1000)) : 0;
+        player.loadVideoById({ videoId: now.videoId, startSeconds: elapsedSec });
         if (player.playVideo) player.playVideo();
       } else if (!now) {
         currentVideoId = null;
+        clearErrorOverlay();
         document.getElementById('up-next-toast').classList.remove('visible');
         if (player.stopVideo) player.stopVideo();
       }
@@ -410,19 +512,26 @@
 
     socket.on('room-state', (state) => {
       latestState = state;
+      if (state.roomName) {
+        currentRoomName = state.roomName;
+        document.getElementById('brand-sub').textContent = state.roomName;
+        document.getElementById('room-name-display').textContent = state.roomName;
+        document.getElementById('tv-room-name').textContent = state.roomName;
+      }
+
       const now = state.current;
       document.getElementById('q-count').textContent = state.queue.length;
       document.getElementById('tv-q-count').textContent = state.queue.length;
       document.getElementById('now-title').textContent = now ? now.title : 'Idle';
-      document.getElementById('now-by').textContent = now ? `Queued by ${now.by}` : '';
-      document.getElementById('tv-now-playing').textContent = now ? `${now.title} — ${now.by}` : 'Idle';
+      document.getElementById('now-by').textContent = now ? `Reserved by ${now.by}` : '';
+      document.getElementById('tv-now-playing').textContent = now ? `${now.title} — Reserved by ${now.by}` : 'Idle';
 
       const strip = document.getElementById('queue-strip');
       strip.innerHTML = state.queue.length ? state.queue.map((s, i) => `
         <div class="q-pill ${i === 0 ? 'is-next' : ''}">
           <span class="q-idx mono">#${i + 1}</span>
           <span class="q-name">${escapeHtml(s.title)}</span>
-          <span class="q-who">${escapeHtml(s.by)}</span>
+          <span class="q-who">Reserved by ${escapeHtml(s.by)}</span>
         </div>
       `).join('') : '<span class="empty" style="padding:0;">Empty</span>';
 
@@ -433,7 +542,7 @@
           <img src="${s.thumbnail || ''}" alt="">
           <div class="track-info">
             <div class="track-title">${escapeHtml(s.title)}</div>
-            <div class="track-sub">by ${escapeHtml(s.by)}</div>
+            <div class="track-sub">Reserved by ${escapeHtml(s.by)}</div>
           </div>
           <button class="action-btn del" onclick="removeSong(${s.id})">Remove</button>
         </div>
