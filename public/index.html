@@ -18,6 +18,7 @@
       --accent2: #8b5cf6;
       --cyan: #22d3ee;
       --gold: #fbbf24;
+      --green: #10b981;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -153,7 +154,7 @@
       letter-spacing: 0.1em;
     }
 
-    /* TV / VIDEO STAGE (Naka-hide sa default phone mode, pwedeng i-fullscreen) */
+    /* TV / VIDEO STAGE */
     #tv-shell {
       display: none;
       flex-direction: column;
@@ -394,6 +395,12 @@
       color: var(--cyan);
       border: 1px solid rgba(34, 211, 238, 0.35);
       flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .btn-play-now {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.5);
     }
     .btn-del {
       padding: 7px 10px;
@@ -459,7 +466,6 @@
 
     <!-- INSIDE ROOM -->
     <div id="room-view" class="hidden">
-      <!-- ALL-IN-ONE VIDEO STAGE (Hidden by default sa phone para hindi mag-ingay sabay-sabay) -->
       <div id="tv-shell">
         <div id="tv-topbar">
           <div class="tv-left">
@@ -479,7 +485,7 @@
           <div id="player"></div>
           <div id="idle">
             <h3>Ready to Sing</h3>
-            <p>Mag-search at mag-reserve ng kanta sa ibaba.</p>
+            <p>Mag-search ng kanta sa ibaba para mag-play agad.</p>
           </div>
         </div>
 
@@ -531,6 +537,7 @@
     let guestName = 'Guest';
     let tvMode = false;
     let player = null;
+    let playerReady = false;
     let ytReady = false;
     let currentVideoId = null;
     let latestState = { queue: [], current: null };
@@ -542,6 +549,7 @@
 
     function onYouTubeIframeAPIReady() {
       ytReady = true;
+      if (tvMode) initPlayerIfNeeded();
     }
 
     function initPlayerIfNeeded() {
@@ -557,14 +565,19 @@
           playsinline: 1
         },
         events: {
-          onReady: () => { syncVideoPlayer(); },
-          onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED) nextSong(); }
+          onReady: () => {
+            playerReady = true;
+            syncVideoPlayer();
+          },
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.ENDED) nextSong();
+          }
         }
       });
     }
 
-    function toggleTvMode() {
-      tvMode = !tvMode;
+    function setTvMode(enabled) {
+      tvMode = enabled;
       const shell = document.getElementById('tv-shell');
       const btn = document.getElementById('tv-toggle');
       shell.classList.toggle('show', tvMode);
@@ -576,8 +589,12 @@
         syncVideoPlayer();
       } else {
         currentVideoId = null;
-        if (player && player.stopVideo) player.stopVideo();
+        if (player && playerReady && player.stopVideo) player.stopVideo();
       }
+    }
+
+    function toggleTvMode() {
+      setTvMode(!tvMode);
     }
 
     function toggleFullscreen() {
@@ -636,6 +653,20 @@
       document.getElementById('panel-queue').classList.toggle('hidden', tab !== 'queue');
     }
 
+    // Automatic na pinapalitan ang "▶ Play Now" <-> "+ Reserve" depende kung may playing
+    function refreshSearchButtons() {
+      const hasCurrent = !!latestState.current;
+      document.querySelectorAll('.btn-res').forEach((btn) => {
+        if (hasCurrent) {
+          btn.textContent = '+ Reserve';
+          btn.classList.remove('btn-play-now');
+        } else {
+          btn.textContent = '▶ Play Now';
+          btn.classList.add('btn-play-now');
+        }
+      });
+    }
+
     async function searchSongs(e) {
       e.preventDefault();
       const q = document.getElementById('search-input').value.trim();
@@ -649,6 +680,7 @@
         if (data.error) return (box.innerHTML = `<div class="muted">${data.error}</div>`);
         if (!data.items.length) return (box.innerHTML = '<div class="muted">Walang nahanap. Subukan ibang keyword.</div>');
 
+        const isFirst = !latestState.current;
         box.innerHTML = data.items.map(item => `
           <div class="result-item">
             <img class="thumb" src="${item.thumbnail}" alt="">
@@ -656,7 +688,9 @@
               <div class="title">${escapeHtml(item.title)}</div>
               <div class="sub">${escapeHtml(item.channel)}</div>
             </div>
-            <button class="btn-res" onclick='reserveSong(${JSON.stringify(item).replace(/'/g, "&#39;")})'>+ Reserve</button>
+            <button class="btn-res ${isFirst ? 'btn-play-now' : ''}" onclick='reserveSong(${JSON.stringify(item).replace(/'/g, "&#39;")})'>
+              ${isFirst ? '▶ Play Now' : '+ Reserve'}
+            </button>
           </div>
         `).join('');
       } catch (err) {
@@ -665,6 +699,8 @@
     }
 
     function reserveSong(item) {
+      const isFirstSong = !latestState.current;
+
       socket.emit('add-song', {
         roomCode: currentRoom,
         title: item.title,
@@ -672,7 +708,13 @@
         thumbnail: item.thumbnail,
         by: guestName
       });
-      switchTab('queue');
+
+      // Kung unang kanta ito, automatic na ipakita at i-play sa TV Mode
+      if (isFirstSong) {
+        setTvMode(true);
+      } else {
+        switchTab('queue');
+      }
     }
 
     function nextSong() { socket.emit('next-song', currentRoom); }
@@ -683,12 +725,13 @@
     }
 
     function syncVideoPlayer() {
-      if (!tvMode || !player || !player.loadVideoById) return;
+      if (!tvMode || !player || !playerReady || !player.loadVideoById) return;
       const now = latestState.current;
       document.getElementById('idle').style.display = now ? 'none' : 'flex';
       if (now && now.videoId !== currentVideoId) {
         currentVideoId = now.videoId;
         player.loadVideoById(now.videoId);
+        if (player.playVideo) player.playVideo();
       } else if (!now) {
         currentVideoId = null;
         if (player.stopVideo) player.stopVideo();
@@ -705,7 +748,6 @@
       document.getElementById('now-by').textContent = now ? `Reserved by ${now.by}` : '';
       document.getElementById('tv-now-playing').textContent = now ? `${now.title} — ${now.by}` : 'Waiting for songs...';
 
-      // Numbered strip sa TV mode
       const strip = document.getElementById('queue-strip');
       if (!state.queue.length) {
         strip.innerHTML = '<div class="q-empty">Wala pang naka-reserve</div>';
@@ -719,7 +761,6 @@
         `).join('');
       }
 
-      // Numbered Queue list sa phone tab
       const q = document.getElementById('queue-list');
       if (!state.queue.length) {
         q.innerHTML = '<div class="muted">Wala pang naka-reserve sa queue.</div>';
@@ -737,6 +778,7 @@
         `).join('');
       }
 
+      refreshSearchButtons();
       syncVideoPlayer();
     });
   </script>
