@@ -89,17 +89,18 @@
         </div>
 
         <div id="player-wrap">
-          <!-- Full-stage Up Next Spotlight (swaps in during last 10 seconds) -->
-          <div id="up-next-stage" aria-live="polite">
+          <!-- Full-stage Up Next Spotlight (swaps in during last 15 seconds / outro) -->
+          <div id="up-next-stage" aria-live="polite" style="pointer-events: auto;">
             <div class="up-next-inner">
               <img id="up-next-thumb" class="up-next-thumb" src="" alt="">
               <div class="up-next-copy">
                 <div class="up-next-badge mono">
                   <span>UP NEXT</span>
-                  <span id="up-next-countdown">10s</span>
+                  <span id="up-next-countdown">15s</span>
                 </div>
                 <h2 class="up-next-title serif" id="up-next-title"></h2>
                 <div class="up-next-by" id="up-next-by"></div>
+                <button class="btn-primary" style="width:auto; padding:0 18px; margin-top:14px; height:36px; font-size:0.82rem;" onclick="nextSong()">Play Next Now</button>
               </div>
             </div>
           </div>
@@ -192,6 +193,9 @@
     let upNextTimer = null;
     let errorSkipTimer = null;
 
+    // Adjustable: ilang seconds bago matapos ang video lalabas ang Up Next swap
+    const OUTRO_SWAP_SECONDS = 15;
+
     const params = new URLSearchParams(location.search);
     if (params.get('room')) {
       document.getElementById('join-code').value = params.get('room').toUpperCase();
@@ -230,18 +234,20 @@
     }
 
     function skipNowAfterError() {
+      currentVideoId = null;
       clearErrorOverlay();
       nextSong();
     }
 
-    function handleEmbedError() {
+    function handleEmbedError(code) {
       const box = document.getElementById('embed-error');
       const msg = document.getElementById('embed-error-msg');
       if (!box || !msg) return;
-      msg.textContent = 'This video cannot be embedded. Skipping to the next track in 3 seconds…';
+      msg.textContent = `Embedding error (${code || 'blocked'}). Skipping to the next track in 3 seconds…`;
       box.classList.add('visible');
       if (errorSkipTimer) clearTimeout(errorSkipTimer);
       errorSkipTimer = setTimeout(() => {
+        currentVideoId = null;
         clearErrorOverlay();
         nextSong();
       }, 3000);
@@ -252,14 +258,13 @@
       if (wrap) wrap.classList.remove('swap-active');
     }
 
-    // Swaps YouTube into bottom-right PiP & expands Up Next to full stage in the last 10 seconds
     function startUpNextMonitor() {
       if (upNextTimer) return;
       upNextTimer = setInterval(() => {
         const wrap = document.getElementById('player-wrap');
         if (!wrap) return;
 
-        if (!tvMode || !player || !playerReady || !latestState.queue.length || !player.getDuration) {
+        if (!tvMode || !player || !playerReady || !latestState.queue.length || typeof player.getDuration !== 'function') {
           wrap.classList.remove('swap-active');
           return;
         }
@@ -268,7 +273,7 @@
         const currentTime = player.getCurrentTime();
         const remaining = duration - currentTime;
 
-        if (duration > 0 && remaining > 0 && remaining <= 10) {
+        if (duration > 0 && remaining > 0 && remaining <= OUTRO_SWAP_SECONDS) {
           const next = latestState.queue[0];
           document.getElementById('up-next-title').textContent = next.title;
           document.getElementById('up-next-by').textContent = `Reserved by ${next.by}`;
@@ -295,17 +300,25 @@
       clearSwapState();
     }
 
-    function onYouTubeIframeAPIReady() {
+    window.onYouTubeIframeAPIReady = function () {
       ytReady = true;
       if (tvMode) initPlayerIfNeeded();
-    }
+    };
 
     function initPlayerIfNeeded() {
-      if (player || !ytReady) return;
+      if (player || !ytReady || !window.YT || !YT.Player) return;
       player = new YT.Player('player', {
         height: '100%',
         width: '100%',
-        playerVars: { autoplay: 1, controls: 1, rel: 0, fs: 0, playsinline: 1 },
+        playerVars: {
+          autoplay: 1,
+          controls: 1,
+          rel: 0,
+          fs: 0,
+          playsinline: 1,
+          enablejsapi: 1,
+          origin: location.origin
+        },
         events: {
           onReady: () => {
             playerReady = true;
@@ -314,13 +327,14 @@
           },
           onStateChange: (e) => {
             if (e.data === YT.PlayerState.ENDED) {
+              currentVideoId = null;
               clearSwapState();
               nextSong();
             }
           },
-          onError: () => {
+          onError: (e) => {
             clearSwapState();
-            handleEmbedError();
+            handleEmbedError(e && e.data);
           }
         }
       });
@@ -343,7 +357,7 @@
         stopUpNextMonitor();
         clearErrorOverlay();
         currentVideoId = null;
-        if (player && playerReady && player.stopVideo) player.stopVideo();
+        if (player && playerReady && typeof player.stopVideo === 'function') player.stopVideo();
       }
     }
 
@@ -353,12 +367,14 @@
       const shell = document.getElementById('tv-shell');
       const isFs = document.fullscreenElement || document.webkitFullscreenElement;
       if (!isFs) {
-        (shell.requestFullscreen || shell.webkitRequestFullscreen).call(shell);
+        const req = shell.requestFullscreen || shell.webkitRequestFullscreen;
+        if (req) req.call(shell).catch(() => {});
         if (screen.orientation && screen.orientation.lock) {
           screen.orientation.lock('landscape').catch(() => {});
         }
       } else {
-        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) exit.call(document).catch(() => {});
       }
     }
 
@@ -381,9 +397,7 @@
           body: JSON.stringify({ roomName, hostName })
         });
         const data = await res.json();
-        if (!res.ok || data.error) {
-          return setLobbyError(data.error || 'Could not create room.');
-        }
+        if (!res.ok || data.error) return setLobbyError(data.error || 'Could not create room.');
         enterRoom(data.roomCode, data.roomName, hostName);
       } catch {
         setLobbyError('Network error while creating room.');
@@ -507,10 +521,14 @@
         title: item.title,
         videoId: item.videoId,
         thumbnail: item.thumbnail,
-        by: guestName
+        by: guestName || 'Host'
       });
-      if (isFirstSong) setTvMode(true);
-      else switchTab('queue');
+      if (isFirstSong) {
+        latestState.current = { ...item, by: guestName || 'Host', startedAt: Date.now() };
+        setTvMode(true);
+      } else {
+        switchTab('queue');
+      }
     }
 
     function nextSong() { socket.emit('next-song', currentRoom); }
@@ -521,21 +539,21 @@
     }
 
     function syncVideoPlayer() {
-      if (!tvMode || !player || !playerReady || !player.loadVideoById) return;
+      if (!tvMode || !player || !playerReady || typeof player.loadVideoById !== 'function') return;
       const now = latestState.current;
       document.getElementById('idle').style.display = now ? 'none' : 'flex';
-      if (now && now.videoId !== currentVideoId) {
+      if (now && now.videoId && now.videoId !== currentVideoId) {
         currentVideoId = now.videoId;
         clearErrorOverlay();
         clearSwapState();
         const elapsedSec = now.startedAt ? Math.max(0, Math.floor((Date.now() - now.startedAt) / 1000)) : 0;
         player.loadVideoById({ videoId: now.videoId, startSeconds: elapsedSec });
-        if (player.playVideo) player.playVideo();
+        if (typeof player.playVideo === 'function') player.playVideo();
       } else if (!now) {
         currentVideoId = null;
         clearErrorOverlay();
         clearSwapState();
-        if (player.stopVideo) player.stopVideo();
+        if (typeof player.stopVideo === 'function') player.stopVideo();
       }
     }
 
