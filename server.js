@@ -104,6 +104,11 @@ io.on('connection', (socket) => {
     rooms[code].queue = rooms[code].queue.filter(s => s.id !== songId);
     io.to(code).emit('room-state', rooms[code]);
   });
+  socket.on('reaction', ({ roomCode, emoji }) => {
+    const code = (roomCode || '').toUpperCase().trim();
+    if (!code || !emoji) return;
+    io.to(code).emit('reaction', { emoji });
+  });
 });
 
 const PORT = process.env.PORT || 3000;
