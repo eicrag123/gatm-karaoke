@@ -1,4 +1,5 @@
 const express = require('express');
+const compression = require('compression');
 const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
@@ -8,7 +9,8 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(compression());
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 app.use(express.json());
 
 const YT_API_KEY = process.env.YOUTUBE_API_KEY || '';
@@ -18,6 +20,14 @@ const DATA_FILE = path.join(__dirname, 'rooms.json');
 const searchCache = new Map();
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const CACHE_MAX_ITEMS = 100;
+
+// Auto-Cleanup config (24 hours idle empty rooms)
+const ROOM_IDLE_TTL_MS = 24 * 60 * 60 * 1000;
+const CLEANUP_INTERVAL_MS = 30 * 60 * 1000;
+
+// Server-side Reaction Cooldown per socket (400ms)
+const lastReactionAt = new Map();
+const REACTION_COOLDOWN_MS = 400;
 
 let rooms = {};
 try {
@@ -56,12 +66,33 @@ function ensureRoom(code, roomName = '', hostName = '') {
       roomName: (roomName || `Suite ${code}`).trim(),
       hostName: (hostName || '').trim(),
       queue: [],
-      current: null
+      current: null,
+      lastActiveAt: Date.now()
     };
     saveRooms();
+  } else {
+    rooms[code].lastActiveAt = Date.now();
   }
   return rooms[code];
 }
+
+function cleanupIdleRooms() {
+  const now = Date.now();
+  let removed = 0;
+  for (const [code, room] of Object.entries(rooms)) {
+    const isEmpty = !room.current && (!room.queue || room.queue.length === 0);
+    const lastActive = room.lastActiveAt || 0;
+    if (isEmpty && now - lastActive > ROOM_IDLE_TTL_MS) {
+      delete rooms[code];
+      removed++;
+    }
+  }
+  if (removed > 0) {
+    saveRooms();
+    console.log(`Cleaned up ${removed} idle empty room(s).`);
+  }
+}
+setInterval(cleanupIdleRooms, CLEANUP_INTERVAL_MS);
 
 function startNextSong(code) {
   const room = ensureRoom(code);
@@ -70,6 +101,7 @@ function startNextSong(code) {
     next.startedAt = Date.now();
   }
   room.current = next;
+  room.lastActiveAt = Date.now();
   saveRooms();
   io.to(code).emit('room-state', room);
 }
@@ -84,7 +116,6 @@ app.get('/api/search', async (req, res) => {
   const query = q.toLowerCase().includes('karaoke') ? q : `${q} karaoke`;
   const cacheKey = query.toLowerCase();
 
-  // Check cache first
   const cached = searchCache.get(cacheKey);
   if (cached && (Date.now() - cached.ts) < CACHE_TTL_MS) {
     return res.json({ items: cached.items, cached: true });
@@ -106,7 +137,6 @@ app.get('/api/search', async (req, res) => {
       thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url || ''
     }));
 
-    // Evict oldest entry if cache hits max size
     if (searchCache.size >= CACHE_MAX_ITEMS) {
       const oldestKey = searchCache.keys().next().value;
       searchCache.delete(oldestKey);
@@ -134,7 +164,8 @@ app.post('/api/create-room', (req, res) => {
     roomName,
     hostName,
     queue: [],
-    current: null
+    current: null,
+    lastActiveAt: Date.now()
   };
   saveRooms();
   res.json({ roomCode: code, roomName, hostName });
@@ -145,6 +176,7 @@ app.get('/api/room/:code', (req, res) => {
   if (!code || !rooms[code]) {
     return res.status(404).json({ error: 'Room not found.' });
   }
+  rooms[code].lastActiveAt = Date.now();
   res.json({
     roomCode: rooms[code].roomCode || code,
     roomName: rooms[code].roomName || `Suite ${code}`
@@ -178,6 +210,7 @@ io.on('connection', (socket) => {
     } else {
       room.queue.push(song);
     }
+    room.lastActiveAt = Date.now();
     saveRooms();
     io.to(code).emit('room-state', room);
   });
@@ -192,6 +225,7 @@ io.on('connection', (socket) => {
     const code = (roomCode || '').toUpperCase().trim();
     if (!rooms[code]) return;
     rooms[code].queue = rooms[code].queue.filter((s) => s.id !== songId);
+    rooms[code].lastActiveAt = Date.now();
     saveRooms();
     io.to(code).emit('room-state', rooms[code]);
   });
@@ -199,7 +233,15 @@ io.on('connection', (socket) => {
   socket.on('reaction', ({ roomCode, emoji }) => {
     const code = (roomCode || '').toUpperCase().trim();
     if (!code || !emoji) return;
+    const now = Date.now();
+    const last = lastReactionAt.get(socket.id) || 0;
+    if (now - last < REACTION_COOLDOWN_MS) return;
+    lastReactionAt.set(socket.id, now);
     io.to(code).emit('reaction', { emoji });
+  });
+
+  socket.on('disconnect', () => {
+    lastReactionAt.delete(socket.id);
   });
 });
 
