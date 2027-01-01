@@ -25,7 +25,7 @@
     <!-- LOBBY -->
     <section id="lobby" class="lobby-grid">
       <figure class="photo-frame">
-        <img src="/lounge.jpg" alt="Encore private listening suite">
+        <img src="/lounge.jpg" alt="Encore private listening suite" loading="eager">
         <figcaption class="photo-caption">
           <span>Private Listening Lounge</span>
           <span class="mono">NO ACCOUNT</span>
@@ -89,10 +89,9 @@
         </div>
 
         <div id="player-wrap">
-          <!-- Full-stage Up Next Spotlight (swaps in during last 15 seconds / outro) -->
           <div id="up-next-stage" aria-live="polite" style="pointer-events: auto;">
             <div class="up-next-inner">
-              <img id="up-next-thumb" class="up-next-thumb" src="" alt="">
+              <img id="up-next-thumb" class="up-next-thumb" src="" alt="" loading="lazy">
               <div class="up-next-copy">
                 <div class="up-next-badge mono">
                   <span>UP NEXT</span>
@@ -105,7 +104,6 @@
             </div>
           </div>
 
-          <!-- YouTube Player (shrinks to bottom-right PiP during Up Next Swap) -->
           <div id="video-stage">
             <div id="player"></div>
           </div>
@@ -136,9 +134,9 @@
           <button class="tab" id="tab-queue" onclick="switchTab('queue')">Queue (<span id="q-count">0</span>)</button>
         </div>
         <div class="reacts" aria-label="Crowd reactions">
-          <button type="button" onclick="sendEmoji('🎤')">🎤</button>
-          <button type="button" onclick="sendEmoji('🔥')">🔥</button>
-          <button type="button" onclick="sendEmoji('👏')">👏</button>
+          <button type="button" data-react onclick="sendEmoji('🎤')">🎤</button>
+          <button type="button" data-react onclick="sendEmoji('🔥')">🔥</button>
+          <button type="button" data-react onclick="sendEmoji('👏')">👏</button>
         </div>
       </div>
 
@@ -163,7 +161,7 @@
         <div id="queue-list"></div>
 
         <div class="share-foot">
-          <img id="qr-img" alt="Room QR Code">
+          <img id="qr-img" alt="Room QR Code" loading="lazy">
           <div class="share-meta">
             <div class="field" style="margin:0;">
               <label style="margin-bottom:2px;">Guest Invite Link</label>
@@ -192,13 +190,27 @@
     let wakeLock = null;
     let upNextTimer = null;
     let errorSkipTimer = null;
+    let reactionCoolingDown = false;
 
-    // Adjustable: ilang seconds bago matapos ang video lalabas ang Up Next swap
     const OUTRO_SWAP_SECONDS = 15;
+    const REACTION_COOLDOWN_MS = 400;
+    const STORAGE_KEY_ROOM = 'encore_last_room';
+    const STORAGE_KEY_NAME = 'encore_last_name';
 
+    // Restore saved room code & guest name from localStorage
     const params = new URLSearchParams(location.search);
-    if (params.get('room')) {
-      document.getElementById('join-code').value = params.get('room').toUpperCase();
+    const savedName = localStorage.getItem(STORAGE_KEY_NAME) || '';
+    const savedRoom = localStorage.getItem(STORAGE_KEY_ROOM) || '';
+    const urlRoom = (params.get('room') || '').toUpperCase().trim();
+
+    if (savedName) {
+      document.getElementById('join-name').value = savedName;
+      document.getElementById('create-host-name').value = savedName;
+    }
+    if (urlRoom) {
+      document.getElementById('join-code').value = urlRoom;
+    } else if (savedRoom) {
+      document.getElementById('join-code').value = savedRoom;
     }
 
     function setLobbyError(msg) {
@@ -429,6 +441,12 @@
       currentRoomName = roomName || `Suite ${code}`;
       guestName = userName;
 
+      // Save to localStorage for next visit / refresh
+      try {
+        localStorage.setItem(STORAGE_KEY_ROOM, currentRoom);
+        localStorage.setItem(STORAGE_KEY_NAME, guestName);
+      } catch (err) {}
+
       socket.emit('join-room', { roomCode: currentRoom });
 
       document.getElementById('lobby').classList.add('hidden');
@@ -461,7 +479,15 @@
     }
 
     function sendEmoji(emoji) {
-      if (!currentRoom) return;
+      if (!currentRoom || reactionCoolingDown) return;
+      reactionCoolingDown = true;
+      const btns = document.querySelectorAll('[data-react]');
+      btns.forEach((b) => (b.disabled = true));
+      setTimeout(() => {
+        reactionCoolingDown = false;
+        btns.forEach((b) => (b.disabled = false));
+      }, REACTION_COOLDOWN_MS);
+
       spawnEmoji(emoji);
       socket.emit('reaction', { roomCode: currentRoom, emoji });
     }
@@ -487,12 +513,25 @@
       });
     }
 
+    function renderSkeletons(count = 4) {
+      return Array.from({ length: count }).map(() => `
+        <div class="skeleton-row" aria-hidden="true">
+          <div class="skel skel-thumb"></div>
+          <div class="skel-lines">
+            <div class="skel skel-line"></div>
+            <div class="skel skel-line short"></div>
+          </div>
+          <div class="skel skel-btn"></div>
+        </div>
+      `).join('');
+    }
+
     async function searchSongs(e) {
       e.preventDefault();
       const q = document.getElementById('search-input').value.trim();
       if (!q) return;
       const box = document.getElementById('search-results');
-      box.innerHTML = '<div class="empty">Searching…</div>';
+      box.innerHTML = renderSkeletons(4);
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
         const data = await res.json();
@@ -501,7 +540,7 @@
         const isFirst = !latestState.current;
         box.innerHTML = data.items.map((item) => `
           <div class="track">
-            <img src="${item.thumbnail}" alt="">
+            <img src="${item.thumbnail}" alt="" loading="lazy">
             <div class="track-info">
               <div class="track-title">${escapeHtml(item.title)}</div>
               <div class="track-sub">${escapeHtml(item.channel)}</div>
@@ -586,7 +625,7 @@
       list.innerHTML = state.queue.length ? state.queue.map((s, i) => `
         <div class="track">
           <span class="q-idx mono" style="width:28px;">#${i + 1}</span>
-          <img src="${s.thumbnail || ''}" alt="">
+          <img src="${s.thumbnail || ''}" alt="" loading="lazy">
           <div class="track-info">
             <div class="track-title">${escapeHtml(s.title)}</div>
             <div class="track-sub">Reserved by ${escapeHtml(s.by)}</div>
