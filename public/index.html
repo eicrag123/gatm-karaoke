@@ -3,38 +3,260 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Karaoke Reserve</title>
+  <title>Karaoke Stage — Reserve</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { margin: 0; padding: 16px; background: #141414; color: #fff; font-family: Arial, sans-serif; }
-    input, button { width: 100%; padding: 12px; margin: 6px 0; border-radius: 6px; border: none; box-sizing: border-box; font-size: 16px; }
-    input { background: #2a2a2a; color: #fff; }
-    button { background: #1db954; color: #000; font-weight: bold; cursor: pointer; }
-    .card { background: #1f1f1f; padding: 12px; border-radius: 8px; margin-top: 12px; }
-    .song { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #333; }
-    .btn-skip { background: #e50914; color: #fff; margin-top: 8px; }
-    .btn-del { width: auto; background: #444; color: #fff; padding: 6px 10px; font-size: 12px; }
+    :root {
+      --bg: #0b0714;
+      --panel: rgba(24, 16, 42, 0.88);
+      --panel-border: rgba(255, 255, 255, 0.1);
+      --text: #f7f4ff;
+      --muted: #a99ec4;
+      --pink: #ff2e93;
+      --cyan: #00e5ff;
+      --gold: #ffd166;
+      --danger: #ff4d6d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(255, 46, 147, 0.22), transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(0, 229, 255, 0.18), transparent 45%),
+        var(--bg);
+      padding: 18px 16px 40px;
+    }
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #fff, var(--cyan), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38f29d;
+      box-shadow: 0 0 10px #38f29d;
+    }
+    .card {
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+    .card-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 10px;
+      font-weight: 700;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(10, 7, 20, 0.75);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.98rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      margin-bottom: 10px;
+    }
+    input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.18);
+    }
+    .row input { margin-bottom: 0; }
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 0;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, filter 0.15s;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-join {
+      width: auto;
+      padding: 0 18px;
+      background: linear-gradient(135deg, var(--cyan), #2589ff);
+      color: #07101d;
+      white-space: nowrap;
+    }
+    .btn-add {
+      background: linear-gradient(135deg, var(--pink), #ff7a3d);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(255, 46, 147, 0.35);
+    }
+    .btn-skip {
+      margin-top: 8px;
+      background: rgba(255, 77, 109, 0.14);
+      color: #ff9cb0;
+      border: 1px solid rgba(255, 77, 109, 0.35);
+      font-size: 0.9rem;
+    }
+    .now-box {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(255, 46, 147, 0.18), rgba(0, 229, 255, 0.12));
+      border: 1px solid rgba(255, 209, 102, 0.35);
+    }
+    .now-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .now-song {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .song-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .song-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: rgba(0, 229, 255, 0.15);
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+    .song-meta { flex: 1; min-width: 0; }
+    .song-title {
+      font-weight: 600;
+      font-size: 0.94rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .song-by {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .btn-del {
+      width: auto;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffb3c1;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 14px 6px;
+    }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <h2>🎤 Karaoke Reserve</h2>
-  <div class="card">
-    <input id="room" placeholder="Room Code (e.g. PARTY1)" value="PARTY1">
-    <button onclick="joinRoom()">Join Room</button>
-  </div>
+  <div class="app">
+    <div class="hero">
+      <div class="brand">
+        <h1>Karaoke Stage</h1>
+        <p>Connect, reserve, and sing next</p>
+      </div>
+      <div class="pill"><span class="dot"></span><span id="status-room">NO ROOM</span></div>
+    </div>
 
-  <div class="card" id="controls" style="display:none;">
-    <input id="name" placeholder="Pangalan mo (e.g. Juan)">
-    <input id="title" placeholder="Song Title (optional)">
-    <input id="url" placeholder="Paste YouTube Karaoke Link">
-    <button onclick="addSong()">+ Reserve Song</button>
-    <button class="btn-skip" onclick="nextSong()">Skip Current Song</button>
-  </div>
+    <div class="card">
+      <div class="card-title">Room Access</div>
+      <div class="row">
+        <input id="room" placeholder="Room Code (e.g. PARTY1)" value="PARTY1">
+        <button class="btn-join" onclick="joinRoom()">Join</button>
+      </div>
+    </div>
 
-  <div class="card" id="queue-box" style="display:none;">
-    <h3>Now Playing</h3>
-    <div id="now">None</div>
-    <h3>Queue</h3>
-    <div id="queue">Empty</div>
+    <div class="card hidden" id="controls">
+      <div class="card-title">Reserve a Song</div>
+      <input id="name" placeholder="Pangalan mo (e.g. MC)">
+      <input id="title" placeholder="Song Title (optional)">
+      <input id="url" placeholder="Paste YouTube Karaoke Link">
+      <button class="btn-add" onclick="addSong()">+ Add to Queue</button>
+      <button class="btn-skip" onclick="nextSong()">Skip Current Song</button>
+    </div>
+
+    <div class="card hidden" id="queue-box">
+      <div class="now-box">
+        <div class="now-label">Now Singing</div>
+        <div class="now-song" id="now">Waiting for first song...</div>
+      </div>
+      <div class="card-title" style="margin-top:14px;">Up Next (<span id="queue-count">0</span>)</div>
+      <div class="queue-list" id="queue">
+        <div class="empty">Wala pang naka-reserve.</div>
+      </div>
+    </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
@@ -46,8 +268,9 @@
       currentRoom = document.getElementById('room').value.trim().toUpperCase();
       if (!currentRoom) return;
       socket.emit('join-room', currentRoom);
-      document.getElementById('controls').style.display = 'block';
-      document.getElementById('queue-box').style.display = 'block';
+      document.getElementById('status-room').textContent = currentRoom;
+      document.getElementById('controls').classList.remove('hidden');
+      document.getElementById('queue-box').classList.remove('hidden');
     }
 
     function addSong() {
@@ -66,11 +289,24 @@
     socket.on('error-msg', msg => alert(msg));
     socket.on('room-state', state => {
       document.getElementById('now').textContent = state.current
-        ? `${state.current.title} — ${state.current.by}` : 'None';
+        ? `${state.current.title} — ${state.current.by}`
+        : 'Waiting for first song...';
+      document.getElementById('queue-count').textContent = state.queue.length;
       const q = document.getElementById('queue');
-      q.innerHTML = state.queue.length ? state.queue.map(s =>
-        `<div class="song"><span>${s.title} (${s.by})</span><button class="btn-del" onclick="removeSong(${s.id})">X</button></div>`
-      ).join('') : 'Empty';
+      if (!state.queue.length) {
+        q.innerHTML = '<div class="empty">Wala pang naka-reserve.</div>';
+        return;
+      }
+      q.innerHTML = state.queue.map((s, idx) => `
+        <div class="song-item">
+          <div class="song-num">${idx + 1}</div>
+          <div class="song-meta">
+            <div class="song-title">${s.title}</div>
+            <div class="song-by">Reserved by ${s.by}</div>
+          </div>
+          <button class="btn-del" onclick="removeSong(${s.id})">Remove</button>
+        </div>
+      `).join('');
     });
   </script>
 </body>
