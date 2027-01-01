@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Karaoke Room</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>K-Room Karaoke</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #070510;
-      --card: rgba(20, 15, 34, 0.85);
+      --card: rgba(20, 15, 34, 0.88);
       --border: rgba(255, 255, 255, 0.1);
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -20,8 +20,9 @@
       --gold: #fbbf24;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
       min-height: 100vh;
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
       color: var(--text);
@@ -29,24 +30,61 @@
         radial-gradient(ellipse at top left, rgba(236, 72, 153, 0.2), transparent 45%),
         radial-gradient(ellipse at top right, rgba(34, 211, 238, 0.16), transparent 45%),
         var(--bg);
+    }
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
       padding: 16px 14px 48px;
     }
-    .wrap { max-width: 520px; margin: 0 auto; }
     .header {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
     }
     .logo {
-      font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em;
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
       background: linear-gradient(90deg, #fff, var(--cyan), var(--accent));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      white-space: nowrap;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .room-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
       background: rgba(34, 211, 238, 0.12);
       border: 1px solid rgba(34, 211, 238, 0.35);
-      color: var(--cyan); font-size: 0.78rem; font-weight: 700;
+      color: var(--cyan);
+      font-size: 0.74rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .btn-tv-toggle {
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(236, 72, 153, 0.18);
+      border: 1px solid rgba(236, 72, 153, 0.45);
+      color: #fbcfe8;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-tv-toggle.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border-color: transparent;
     }
     .card {
       background: var(--card);
@@ -58,259 +96,348 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
     .label {
-      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em;
-      color: var(--muted); font-weight: 700; margin-bottom: 8px; display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: block;
     }
     input {
-      width: 100%; padding: 12px 14px; border-radius: 12px;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
       border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(7, 5, 16, 0.8); color: #fff;
-      font-family: inherit; font-size: 0.96rem; outline: none;
+      background: rgba(7, 5, 16, 0.8);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.96rem;
+      outline: none;
     }
     input:focus { border-color: var(--cyan); }
     button {
-      border: 0; border-radius: 12px; font-family: inherit;
-      font-weight: 700; cursor: pointer; transition: transform 0.1s, opacity 0.15s;
+      border: 0;
+      border-radius: 12px;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
     }
     button:active { transform: scale(0.98); }
     .btn-primary {
-      width: 100%; padding: 13px;
+      width: 100%;
+      padding: 13px;
       background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #fff; font-size: 0.98rem;
+      color: #fff;
+      font-size: 0.96rem;
       box-shadow: 0 10px 25px rgba(236, 72, 153, 0.3);
     }
     .btn-outline {
-      width: 100%; padding: 11px; margin-top: 8px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.14);
-      color: #fff; font-size: 0.92rem;
+      width: 100%;
+      padding: 11px;
+      margin-top: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 0.9rem;
     }
     .row { display: flex; gap: 8px; }
     .row button { width: auto; padding: 0 18px; white-space: nowrap; }
     .divider {
-      text-align: center; color: var(--muted); font-size: 0.78rem;
-      margin: 14px 0; text-transform: uppercase; letter-spacing: 0.1em;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin: 14px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
     }
+
+    /* TV / VIDEO STAGE (Naka-hide sa default phone mode, pwedeng i-fullscreen) */
+    #tv-shell {
+      display: none;
+      flex-direction: column;
+      background: #05030a;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    #tv-shell.show { display: flex; }
+    #tv-shell:fullscreen, #tv-shell:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      border-radius: 0;
+      border: 0;
+      margin: 0;
+    }
+    #tv-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(13, 9, 26, 0.96);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+    }
+    .tv-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .tv-room-badge {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      font-weight: 800;
+      font-size: 0.7rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tv-now-wrap { min-width: 0; display: flex; flex-direction: column; }
+    .tv-now-label {
+      font-size: 0.58rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      font-weight: 800;
+    }
+    .tv-now-text {
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tv-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .tv-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      white-space: nowrap;
+    }
+    .tv-btn-skip {
+      border-color: rgba(236, 72, 153, 0.5);
+      background: rgba(236, 72, 153, 0.2);
+      color: #fbcfe8;
+    }
+    .tv-btn-fs {
+      border-color: rgba(34, 211, 238, 0.5);
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--cyan);
+    }
+    #player-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #05030a;
+    }
+    #tv-shell:fullscreen #player-wrap, #tv-shell:-webkit-full-screen #player-wrap {
+      flex: 1;
+      aspect-ratio: auto;
+      min-height: 0;
+    }
+    #player { width: 100%; height: 100%; }
+    #idle {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      pointer-events: none;
+    }
+    #idle h3 {
+      margin: 0;
+      font-size: 1.2rem;
+      background: linear-gradient(90deg, #fff, var(--cyan), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    #idle p { color: #a99ec4; margin: 6px 0 0; font-size: 0.82rem; }
+
+    /* NUMBERED QUEUE BAR SA IBABA NG VIDEO */
+    #queue-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      background: #0b0716;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .q-bar-label {
+      font-size: 0.65rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    #queue-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      flex: 1;
+    }
+    #queue-strip::-webkit-scrollbar { display: none; }
+    .q-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px 4px 5px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-size: 0.74rem;
+    }
+    .q-pill.is-next {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+    .q-pill-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 4px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+    .q-pill.is-next .q-pill-num { background: var(--gold); color: #140f24; }
+    .q-pill-title { font-weight: 700; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+    .q-pill-by { color: #a99ec4; font-size: 0.68rem; }
+    .q-empty { color: #8f84ab; font-size: 0.74rem; white-space: nowrap; }
+
+    /* TABS & LISTS */
     .tabs {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-      background: rgba(0,0,0,0.35); padding: 5px; border-radius: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 5px;
+      border-radius: 14px;
       margin-bottom: 14px;
     }
     .tab {
-      padding: 10px; background: transparent; color: var(--muted);
-      border-radius: 10px; font-size: 0.9rem;
+      padding: 10px;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 10px;
+      font-size: 0.9rem;
     }
     .tab.active {
       background: linear-gradient(135deg, var(--accent), var(--accent2));
       color: #fff;
     }
     .result-item, .queue-item {
-      display: flex; align-items: center; gap: 10px;
-      padding: 10px; border-radius: 14px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
       margin-top: 8px;
     }
     .thumb {
-      width: 72px; height: 48px; border-radius: 8px;
-      object-fit: cover; background: #1e1b2e; flex-shrink: 0;
+      width: 68px;
+      height: 46px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #1e1b2e;
+      flex-shrink: 0;
     }
     .meta { flex: 1; min-width: 0; }
     .title {
-      font-size: 0.88rem; font-weight: 700; line-height: 1.25;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      font-size: 0.86rem;
+      font-weight: 700;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
-    .sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
     .btn-res {
-      padding: 8px 12px; border-radius: 10px; font-size: 0.8rem;
-      background: rgba(34, 211, 238, 0.16); color: var(--cyan);
-      border: 1px solid rgba(34, 211, 238, 0.35); flex-shrink: 0;
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      flex-shrink: 0;
     }
     .btn-del {
-      padding: 7px 10px; border-radius: 9px; font-size: 0.75rem;
-      background: rgba(244, 63, 94, 0.15); color: #fda4af;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.74rem;
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
     }
+    .num-badge {
+      min-width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: rgba(236, 72, 153, 0.2);
+      color: #fbcfe8;
+      flex-shrink: 0;
+    }
+    .num-badge.next { background: var(--gold); color: #140f24; }
     .now-card {
-      padding: 12px; border-radius: 14px;
-      background: linear-gradient(135deg, rgba(236,72,153,0.18), rgba(34,211,238,0.12));
-      border: 1px solid rgba(251,191,36,0.35);
-      margin-bottom: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.18), rgba(34, 211, 238, 0.12));
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      margin-bottom: 10px;
     }
-    .now-tag { font-size: 0.7rem; color: var(--gold); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-    .now-title { font-weight: 700; font-size: 0.96rem; margin-top: 4px; }
-    .hidden { display: none; }
-    .muted { color: var(--muted); font-size: 0.85rem; text-align: center; padding: 14px 0; }
-    .tv-link { font-size: 0.78rem; color: var(--cyan); word-break: break-all; margin-top: 6px; display: block; text-decoration: none; }
+    .now-tag { font-size: 0.68rem; color: var(--gold); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+    .now-title { font-weight: 700; font-size: 0.94rem; margin-top: 4px; }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 0.84rem; text-align: center; padding: 14px 0; }
+    .share-note {
+      font-size: 0.74rem;
+      color: var(--cyan);
+      word-break: break-all;
+      margin-top: 8px;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="header">
       <div class="logo">🎤 K-Room</div>
-      <div class="room-pill" id="room-badge">LOBBY</div>
-    </div>
-
-    <!-- LOBBY: Create or Join Room (No Login!) -->
-    <div id="lobby" class="card">
-      <span class="label">Pangalan mo</span>
-      <input id="guest-name" placeholder="e.g. MC" style="margin-bottom:12px;">
-      <button class="btn-primary" onclick="createRoom()">+ Create New Room</button>
-
-      <div class="divider">or join existing room</div>
-
-      <div class="row">
-        <input id="join-code" placeholder="Enter Room Code">
-        <button class="btn-primary" onclick="joinRoom(document.getElementById('join-code').value)">Join</button>
-      </div>
-    </div>
-
-    <!-- INSIDE ROOM -->
-    <div id="room-view" class="hidden">
-      <div class="tabs">
-        <button class="tab active" id="tab-search" onclick="switchTab('search')">Search Songs</button>
-        <button class="tab" id="tab-queue" onclick="switchTab('queue')">Queue (<span id="q-count">0</span>)</button>
-      </div>
-
-      <!-- SEARCH TAB -->
-      <div id="panel-search" class="card">
-        <span class="label">Search YouTube Karaoke</span>
-        <form class="row" onsubmit="searchSongs(event)">
-          <input id="search-input" placeholder="Title or artist (e.g. Eraserheads)">
-          <button class="btn-primary" type="submit">Search</button>
-        </form>
-        <div id="search-results"><div class="muted">Mag-type ng kanta para lumabas ang YouTube karaoke results.</div></div>
-      </div>
-
-      <!-- QUEUE TAB -->
-      <div id="panel-queue" class="card hidden">
-        <div class="now-card">
-          <div class="now-tag">Now Singing</div>
-          <div class="now-title" id="now-title">Waiting for songs...</div>
-          <div class="sub" id="now-by"></div>
-        </div>
-        <button class="btn-outline" onclick="nextSong()">⏭ Skip / Next Song</button>
-        <div id="queue-list" style="margin-top:12px;"></div>
-        <div class="divider">TV Screen Link</div>
-        <a id="tv-link" class="tv-link" target="_blank"></a>
-      </div>
-    </div>
-  </div>
-
-  <script src="/socket.io/socket.io.js"></script>
-  <script>
-    const socket = io();
-    let currentRoom = '';
-    let guestName = 'Guest';
-
-    // Auto-join kung galing sa QR / shared link (?room=XXXXXX)
-    const params = new URLSearchParams(location.search);
-    if (params.get('room')) {
-      document.getElementById('join-code').value = params.get('room').toUpperCase();
-    }
-
-    async function createRoom() {
-      guestName = document.getElementById('guest-name').value.trim() || 'Host';
-      const res = await fetch('/api/create-room', { method: 'POST' });
-      const data = await res.json();
-      joinRoom(data.roomCode);
-    }
-
-    function joinRoom(code) {
-      const clean = (code || '').trim().toUpperCase();
-      if (!clean) return alert('Ilagay ang Room Code!');
-      guestName = document.getElementById('guest-name').value.trim() || guestName || 'Guest';
-      currentRoom = clean;
-
-      socket.emit('join-room', currentRoom);
-      document.getElementById('lobby').classList.add('hidden');
-      document.getElementById('room-view').classList.remove('hidden');
-      document.getElementById('room-badge').textContent = `ROOM ${currentRoom}`;
-
-      const tvUrl = `${location.origin}/tv.html?room=${currentRoom}`;
-      const tvLink = document.getElementById('tv-link');
-      tvLink.href = tvUrl;
-      tvLink.textContent = tvUrl;
-    }
-
-    function switchTab(tab) {
-      document.getElementById('tab-search').classList.toggle('active', tab === 'search');
-      document.getElementById('tab-queue').classList.toggle('active', tab === 'queue');
-      document.getElementById('panel-search').classList.toggle('hidden', tab !== 'search');
-      document.getElementById('panel-queue').classList.toggle('hidden', tab !== 'queue');
-    }
-
-    async function searchSongs(e) {
-      e.preventDefault();
-      const q = document.getElementById('search-input').value.trim();
-      if (!q) return;
-      const box = document.getElementById('search-results');
-      box.innerHTML = '<div class="muted">Searching YouTube...</div>';
-
-      try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-        const data = await res.json();
-        if (data.error) {
-          box.innerHTML = `<div class="muted">${data.error}</div>`;
-          return;
-        }
-        if (!data.items.length) {
-          box.innerHTML = '<div class="muted">Walang nahanap. Subukan ibang keyword.</div>';
-          return;
-        }
-        box.innerHTML = data.items.map(item => `
-          <div class="result-item">
-            <img class="thumb" src="${item.thumbnail}" alt="">
-            <div class="meta">
-              <div class="title">${escapeHtml(item.title)}</div>
-              <div class="sub">${escapeHtml(item.channel)}</div>
-            </div>
-            <button class="btn-res" onclick='reserveSong(${JSON.stringify(item).replace(/'/g, "&#39;")})'>+ Reserve</button>
-          </div>
-        `).join('');
-      } catch (err) {
-        box.innerHTML = '<div class="muted">Error sa pag-search. Subukan ulit.</div>';
-      }
-    }
-
-    function reserveSong(item) {
-      socket.emit('add-song', {
-        roomCode: currentRoom,
-        title: item.title,
-        videoId: item.videoId,
-        thumbnail: item.thumbnail,
-        by: guestName
-      });
-      switchTab('queue');
-    }
-
-    function nextSong() { socket.emit('next-song', currentRoom); }
-    function removeSong(songId) { socket.emit('remove-song', { roomCode: currentRoom, songId }); }
-
-    function escapeHtml(str) {
-      return (str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
-
-    socket.on('room-state', (state) => {
-      document.getElementById('q-count').textContent = state.queue.length;
-      document.getElementById('now-title').textContent = state.current ? state.current.title : 'Waiting for songs...';
-      document.getElementById('now-by').textContent = state.current ? `Reserved by ${state.current.by}` : '';
-
-      const q = document.getElementById('queue-list');
-      if (!state.queue.length) {
-        q.innerHTML = '<div class="muted">Wala pang naka-reserve sa queue.</div>';
-        return;
-      }
-      q.innerHTML = state.queue.map((s, idx) => `
-        <div class="queue-item">
-          <img class="thumb" src="${s.thumbnail || ''}" alt="">
-          <div class="meta">
-            <div class="title">${idx + 1}. ${escapeHtml(s.title)}</div>
-            <div class="sub">by ${escapeHtml(s.by)}</div>
-          </div>
-          <button class="btn-del" onclick="removeSong(${s.id})">X</button>
-        </div>
-      `).join('');
-    });
-  </script>
-</body>
-</html>
+      <div class="header-right">
+        <button class="btn-tv
