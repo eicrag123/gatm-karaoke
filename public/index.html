@@ -440,4 +440,305 @@
     <div class="header">
       <div class="logo">🎤 K-Room</div>
       <div class="header-right">
-        <button class="btn-tv
+        <button class="btn-tv-toggle hidden" id="tv-toggle" onclick="toggleTvMode()">📺 TV Mode</button>
+        <div class="room-pill" id="room-badge">LOBBY</div>
+      </div>
+    </div>
+
+    <!-- LOBBY -->
+    <div id="lobby" class="card">
+      <span class="label">Pangalan mo</span>
+      <input id="guest-name" placeholder="e.g. MC" style="margin-bottom:12px;">
+      <button class="btn-primary" onclick="createRoom()">+ Create New Room</button>
+      <div class="divider">or join existing room</div>
+      <div class="row">
+        <input id="join-code" placeholder="Enter Room Code">
+        <button class="btn-primary" onclick="joinRoom(document.getElementById('join-code').value)">Join</button>
+      </div>
+    </div>
+
+    <!-- INSIDE ROOM -->
+    <div id="room-view" class="hidden">
+      <!-- ALL-IN-ONE VIDEO STAGE (Hidden by default sa phone para hindi mag-ingay sabay-sabay) -->
+      <div id="tv-shell">
+        <div id="tv-topbar">
+          <div class="tv-left">
+            <div class="tv-room-badge">ROOM <span id="tv-room-label">---</span></div>
+            <div class="tv-now-wrap">
+              <div class="tv-now-label">Now Singing</div>
+              <div class="tv-now-text" id="tv-now-playing">Waiting for songs...</div>
+            </div>
+          </div>
+          <div class="tv-right">
+            <button class="tv-btn tv-btn-skip" onclick="nextSong()">⏭ Skip</button>
+            <button class="tv-btn tv-btn-fs" id="fs-btn" onclick="toggleFullscreen()">⛶ Full</button>
+          </div>
+        </div>
+
+        <div id="player-wrap">
+          <div id="player"></div>
+          <div id="idle">
+            <h3>Ready to Sing</h3>
+            <p>Mag-search at mag-reserve ng kanta sa ibaba.</p>
+          </div>
+        </div>
+
+        <div id="queue-bar">
+          <div class="q-bar-label">Queue (<span id="tv-q-count">0</span>)</div>
+          <div id="queue-strip">
+            <div class="q-empty">Wala pang naka-reserve</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABS -->
+      <div class="tabs">
+        <button class="tab active" id="tab-search" onclick="switchTab('search')">Search Songs</button>
+        <button class="tab" id="tab-queue" onclick="switchTab('queue')">Queue (<span id="q-count">0</span>)</button>
+      </div>
+
+      <!-- SEARCH TAB -->
+      <div id="panel-search" class="card">
+        <span class="label">Search YouTube Karaoke</span>
+        <form class="row" onsubmit="searchSongs(event)">
+          <input id="search-input" placeholder="Title or artist (e.g. Eraserheads)">
+          <button class="btn-primary" type="submit">Search</button>
+        </form>
+        <div id="search-results"><div class="muted">Mag-type ng kanta para lumabas ang YouTube karaoke results.</div></div>
+      </div>
+
+      <!-- QUEUE TAB -->
+      <div id="panel-queue" class="card hidden">
+        <div class="now-card">
+          <div class="now-tag">Now Singing</div>
+          <div class="now-title" id="now-title">Waiting for songs...</div>
+          <div class="sub" id="now-by"></div>
+        </div>
+        <button class="btn-outline" onclick="nextSong()">⏭ Skip / Next Song</button>
+        <div id="queue-list" style="margin-top:10px;"></div>
+        <div class="divider">Share Room Link</div>
+        <div class="share-note" id="share-link"></div>
+        <button class="btn-outline" onclick="copyShareLink()">📋 Copy Room Link</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script>
+    const socket = io();
+    let currentRoom = '';
+    let guestName = 'Guest';
+    let tvMode = false;
+    let player = null;
+    let ytReady = false;
+    let currentVideoId = null;
+    let latestState = { queue: [], current: null };
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('room')) {
+      document.getElementById('join-code').value = params.get('room').toUpperCase();
+    }
+
+    function onYouTubeIframeAPIReady() {
+      ytReady = true;
+    }
+
+    function initPlayerIfNeeded() {
+      if (player || !ytReady) return;
+      player = new YT.Player('player', {
+        height: '100%',
+        width: '100%',
+        playerVars: {
+          autoplay: 1,
+          controls: 1,
+          rel: 0,
+          fs: 0,
+          playsinline: 1
+        },
+        events: {
+          onReady: () => { syncVideoPlayer(); },
+          onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED) nextSong(); }
+        }
+      });
+    }
+
+    function toggleTvMode() {
+      tvMode = !tvMode;
+      const shell = document.getElementById('tv-shell');
+      const btn = document.getElementById('tv-toggle');
+      shell.classList.toggle('show', tvMode);
+      btn.classList.toggle('active', tvMode);
+      btn.textContent = tvMode ? '✕ Hide Video' : '📺 TV Mode';
+
+      if (tvMode) {
+        initPlayerIfNeeded();
+        syncVideoPlayer();
+      } else {
+        currentVideoId = null;
+        if (player && player.stopVideo) player.stopVideo();
+      }
+    }
+
+    function toggleFullscreen() {
+      const shell = document.getElementById('tv-shell');
+      const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!isFs) {
+        if (shell.requestFullscreen) shell.requestFullscreen();
+        else if (shell.webkitRequestFullscreen) shell.webkitRequestFullscreen();
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const isFs = !!document.fullscreenElement;
+      document.getElementById('fs-btn').textContent = isFs ? '✕ Exit' : '⛶ Full';
+    });
+
+    async function createRoom() {
+      guestName = document.getElementById('guest-name').value.trim() || 'Host';
+      const res = await fetch('/api/create-room', { method: 'POST' });
+      const data = await res.json();
+      joinRoom(data.roomCode);
+    }
+
+    function joinRoom(code) {
+      const clean = (code || '').trim().toUpperCase();
+      if (!clean) return alert('Ilagay ang Room Code!');
+      guestName = document.getElementById('guest-name').value.trim() || guestName || 'Guest';
+      currentRoom = clean;
+
+      socket.emit('join-room', currentRoom);
+      document.getElementById('lobby').classList.add('hidden');
+      document.getElementById('room-view').classList.remove('hidden');
+      document.getElementById('tv-toggle').classList.remove('hidden');
+      document.getElementById('room-badge').textContent = `ROOM ${currentRoom}`;
+      document.getElementById('tv-room-label').textContent = currentRoom;
+
+      const shareUrl = `${location.origin}/?room=${currentRoom}`;
+      document.getElementById('share-link').textContent = shareUrl;
+    }
+
+    function copyShareLink() {
+      const url = document.getElementById('share-link').textContent;
+      navigator.clipboard.writeText(url).then(() => alert('Link copied! Pwede mo na i-send sa GC.'));
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tab-search').classList.toggle('active', tab === 'search');
+      document.getElementById('tab-queue').classList.toggle('active', tab === 'queue');
+      document.getElementById('panel-search').classList.toggle('hidden', tab !== 'search');
+      document.getElementById('panel-queue').classList.toggle('hidden', tab !== 'queue');
+    }
+
+    async function searchSongs(e) {
+      e.preventDefault();
+      const q = document.getElementById('search-input').value.trim();
+      if (!q) return;
+      const box = document.getElementById('search-results');
+      box.innerHTML = '<div class="muted">Searching YouTube...</div>';
+
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (data.error) return (box.innerHTML = `<div class="muted">${data.error}</div>`);
+        if (!data.items.length) return (box.innerHTML = '<div class="muted">Walang nahanap. Subukan ibang keyword.</div>');
+
+        box.innerHTML = data.items.map(item => `
+          <div class="result-item">
+            <img class="thumb" src="${item.thumbnail}" alt="">
+            <div class="meta">
+              <div class="title">${escapeHtml(item.title)}</div>
+              <div class="sub">${escapeHtml(item.channel)}</div>
+            </div>
+            <button class="btn-res" onclick='reserveSong(${JSON.stringify(item).replace(/'/g, "&#39;")})'>+ Reserve</button>
+          </div>
+        `).join('');
+      } catch (err) {
+        box.innerHTML = '<div class="muted">Error sa pag-search. Subukan ulit.</div>';
+      }
+    }
+
+    function reserveSong(item) {
+      socket.emit('add-song', {
+        roomCode: currentRoom,
+        title: item.title,
+        videoId: item.videoId,
+        thumbnail: item.thumbnail,
+        by: guestName
+      });
+      switchTab('queue');
+    }
+
+    function nextSong() { socket.emit('next-song', currentRoom); }
+    function removeSong(songId) { socket.emit('remove-song', { roomCode: currentRoom, songId }); }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function syncVideoPlayer() {
+      if (!tvMode || !player || !player.loadVideoById) return;
+      const now = latestState.current;
+      document.getElementById('idle').style.display = now ? 'none' : 'flex';
+      if (now && now.videoId !== currentVideoId) {
+        currentVideoId = now.videoId;
+        player.loadVideoById(now.videoId);
+      } else if (!now) {
+        currentVideoId = null;
+        if (player.stopVideo) player.stopVideo();
+      }
+    }
+
+    socket.on('room-state', (state) => {
+      latestState = state;
+      const now = state.current;
+
+      document.getElementById('q-count').textContent = state.queue.length;
+      document.getElementById('tv-q-count').textContent = state.queue.length;
+      document.getElementById('now-title').textContent = now ? now.title : 'Waiting for songs...';
+      document.getElementById('now-by').textContent = now ? `Reserved by ${now.by}` : '';
+      document.getElementById('tv-now-playing').textContent = now ? `${now.title} — ${now.by}` : 'Waiting for songs...';
+
+      // Numbered strip sa TV mode
+      const strip = document.getElementById('queue-strip');
+      if (!state.queue.length) {
+        strip.innerHTML = '<div class="q-empty">Wala pang naka-reserve</div>';
+      } else {
+        strip.innerHTML = state.queue.map((s, i) => `
+          <div class="q-pill ${i === 0 ? 'is-next' : ''}">
+            <span class="q-pill-num">#${i + 1}</span>
+            <span class="q-pill-title">${escapeHtml(s.title)}</span>
+            <span class="q-pill-by">${escapeHtml(s.by)}</span>
+          </div>
+        `).join('');
+      }
+
+      // Numbered Queue list sa phone tab
+      const q = document.getElementById('queue-list');
+      if (!state.queue.length) {
+        q.innerHTML = '<div class="muted">Wala pang naka-reserve sa queue.</div>';
+      } else {
+        q.innerHTML = state.queue.map((s, i) => `
+          <div class="queue-item">
+            <div class="num-badge ${i === 0 ? 'next' : ''}">#${i + 1}</div>
+            <img class="thumb" src="${s.thumbnail || ''}" alt="">
+            <div class="meta">
+              <div class="title">${escapeHtml(s.title)}</div>
+              <div class="sub">by ${escapeHtml(s.by)}</div>
+            </div>
+            <button class="btn-del" onclick="removeSong(${s.id})">X</button>
+          </div>
+        `).join('');
+      }
+
+      syncVideoPlayer();
+    });
+  </script>
+</body>
+</html>
