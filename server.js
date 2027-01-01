@@ -20,11 +20,9 @@ function generateRoomCode() {
   return code;
 }
 
-// Built-in YouTube Karaoke Search Endpoint
 app.get('/api/search', async (req, res) => {
   const q = (req.query.q || '').trim();
   if (!q) return res.json({ items: [] });
-
   if (!YT_API_KEY) {
     return res.status(500).json({ error: 'Wala pang YOUTUBE_API_KEY sa Render Environment.' });
   }
@@ -51,7 +49,6 @@ app.get('/api/search', async (req, res) => {
   }
 });
 
-// Create Room helper
 app.post('/api/create-room', (req, res) => {
   let code = generateRoomCode();
   while (rooms[code]) code = generateRoomCode();
@@ -64,9 +61,7 @@ io.on('connection', (socket) => {
     const code = (roomCode || '').toUpperCase().trim();
     if (!code) return;
     socket.join(code);
-    if (!rooms[code]) {
-      rooms[code] = { queue: [], current: null };
-    }
+    if (!rooms[code]) rooms[code] = { queue: [], current: null };
     socket.emit('room-state', rooms[code]);
   });
 
@@ -104,6 +99,7 @@ io.on('connection', (socket) => {
     rooms[code].queue = rooms[code].queue.filter(s => s.id !== songId);
     io.to(code).emit('room-state', rooms[code]);
   });
+
   socket.on('reaction', ({ roomCode, emoji }) => {
     const code = (roomCode || '').toUpperCase().trim();
     if (!code || !emoji) return;
