@@ -14,6 +14,11 @@ app.use(express.json());
 const YT_API_KEY = process.env.YOUTUBE_API_KEY || '';
 const DATA_FILE = path.join(__dirname, 'rooms.json');
 
+// Search Result Cache (15-minute TTL, max 100 queries)
+const searchCache = new Map();
+const CACHE_TTL_MS = 15 * 60 * 1000;
+const CACHE_MAX_ITEMS = 100;
+
 let rooms = {};
 try {
   if (fs.existsSync(DATA_FILE)) {
@@ -76,8 +81,16 @@ app.get('/api/search', async (req, res) => {
     return res.status(500).json({ error: 'YOUTUBE_API_KEY is not configured on the server.' });
   }
 
+  const query = q.toLowerCase().includes('karaoke') ? q : `${q} karaoke`;
+  const cacheKey = query.toLowerCase();
+
+  // Check cache first
+  const cached = searchCache.get(cacheKey);
+  if (cached && (Date.now() - cached.ts) < CACHE_TTL_MS) {
+    return res.json({ items: cached.items, cached: true });
+  }
+
   try {
-    const query = q.toLowerCase().includes('karaoke') ? q : `${q} karaoke`;
     const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=10&q=${encodeURIComponent(query)}&key=${YT_API_KEY}`;
     const response = await fetch(url);
     const data = await response.json();
@@ -92,7 +105,15 @@ app.get('/api/search', async (req, res) => {
       channel: item.snippet.channelTitle,
       thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url || ''
     }));
-    res.json({ items });
+
+    // Evict oldest entry if cache hits max size
+    if (searchCache.size >= CACHE_MAX_ITEMS) {
+      const oldestKey = searchCache.keys().next().value;
+      searchCache.delete(oldestKey);
+    }
+    searchCache.set(cacheKey, { items, ts: Date.now() });
+
+    res.json({ items, cached: false });
   } catch (err) {
     res.status(500).json({ error: 'Failed to search YouTube.' });
   }
