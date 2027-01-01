@@ -3,618 +3,398 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>K-Room Karaoke</title>
+  <title>K-Room — Private Suite</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #070510;
-      --card: rgba(20, 15, 34, 0.88);
-      --border: rgba(255, 255, 255, 0.1);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #ec4899;
-      --accent2: #8b5cf6;
-      --cyan: #22d3ee;
-      --gold: #fbbf24;
-      --green: #10b981;
+      --bg: #0d0d10;
+      --surface: #141318;
+      --surface-2: #1b1a21;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(214, 187, 134, 0.34);
+      --ink: #f3efe6;
+      --muted: #9a948a;
+      --brass: #d6bb86;
+      --brass-ink: #15120c;
+      --ok: #34d399;
+      --danger: #f87171;
     }
     * { box-sizing: border-box; }
     html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100vh;
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      color: var(--text);
-      background:
-        radial-gradient(ellipse at top left, rgba(236, 72, 153, 0.2), transparent 45%),
-        radial-gradient(ellipse at top right, rgba(34, 211, 238, 0.16), transparent 45%),
-        var(--bg);
+      margin: 0; padding: 0; min-height: 100%;
+      background: var(--bg); color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap {
-      max-width: 560px;
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+
+    .shell {
+      max-width: 980px;
       margin: 0 auto;
-      padding: 16px 14px 48px;
-    }
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .logo {
-      font-size: 1.3rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      background: linear-gradient(90deg, #fff, var(--cyan), var(--accent));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      white-space: nowrap;
-    }
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .room-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 11px;
-      border-radius: 999px;
-      background: rgba(34, 211, 238, 0.12);
-      border: 1px solid rgba(34, 211, 238, 0.35);
-      color: var(--cyan);
-      font-size: 0.74rem;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-    .btn-tv-toggle {
-      padding: 6px 11px;
-      border-radius: 999px;
-      background: rgba(236, 72, 153, 0.18);
-      border: 1px solid rgba(236, 72, 153, 0.45);
-      color: #fbcfe8;
-      font-size: 0.74rem;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .btn-tv-toggle.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #fff;
-      border-color: transparent;
-    }
-    .card {
-      background: var(--card);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 18px;
-      margin-bottom: 14px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    }
-    .label {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      font-weight: 700;
-      margin-bottom: 8px;
-      display: block;
-    }
-    input {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(7, 5, 16, 0.8);
-      color: #fff;
-      font-family: inherit;
-      font-size: 0.96rem;
-      outline: none;
-    }
-    input:focus { border-color: var(--cyan); }
-    button {
-      border: 0;
-      border-radius: 12px;
-      font-family: inherit;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.1s, opacity 0.15s;
-    }
-    button:active { transform: scale(0.98); }
-    .btn-primary {
-      width: 100%;
-      padding: 13px;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #fff;
-      font-size: 0.96rem;
-      box-shadow: 0 10px 25px rgba(236, 72, 153, 0.3);
-    }
-    .btn-outline {
-      width: 100%;
-      padding: 11px;
-      margin-top: 8px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #fff;
-      font-size: 0.9rem;
-    }
-    .row { display: flex; gap: 8px; }
-    .row button { width: auto; padding: 0 18px; white-space: nowrap; }
-    .divider {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.75rem;
-      margin: 14px 0;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
+      padding: 20px 18px 64px;
     }
 
-    /* TV / VIDEO STAGE */
+    /* Top Bar */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 22px;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand-name { font-size: 1.55rem; font-weight: 700; letter-spacing: 0.01em; line-height: 1; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.14em; text-transform: uppercase; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+    .chip {
+      height: 32px; padding: 0 11px; border-radius: 6px;
+      border: 1px solid var(--line); background: var(--surface);
+      color: var(--ink); font-size: 0.75rem; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    }
+    .chip.brass { border-color: var(--line-strong); color: var(--brass); }
+    .chip.active { background: var(--brass); color: var(--brass-ink); border-color: var(--brass); }
+
+    /* Lobby Editorial Split */
+    .lobby-grid {
+      display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: stretch;
+    }
+    .photo-frame {
+      border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+      background: var(--surface); display: flex; flex-direction: column;
+    }
+    .photo-frame img {
+      width: 100%; height: 320px; object-fit: cover; display: block;
+    }
+    .photo-caption {
+      padding: 12px 14px; display: flex; justify-content: space-between; align-items: center;
+      border-top: 1px solid var(--line); font-size: 0.76rem; color: var(--muted);
+    }
+    .panel {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+      padding: 24px; display: flex; flex-direction: column; justify-content: center;
+    }
+    .panel h1 { font-size: 2rem; font-weight: 600; margin: 0 0 6px; line-height: 1.1; }
+    .panel p.lead { margin: 0 0 22px; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block; font-size: 0.7rem; text-transform: uppercase;
+      letter-spacing: 0.12em; color: var(--muted); margin-bottom: 6px; font-weight: 600;
+    }
+    input {
+      width: 100%; height: 42px; padding: 0 12px; border-radius: 7px;
+      border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+      font-family: inherit; font-size: 0.92rem; outline: none; transition: border-color 0.15s;
+    }
+    input:focus { border-color: var(--brass); }
+
+    button {
+      font-family: inherit; font-weight: 600; cursor: pointer; border-radius: 7px;
+      border: 1px solid transparent; transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    .btn-primary {
+      width: 100%; height: 42px; background: var(--brass); color: var(--brass-ink); font-size: 0.9rem;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-ghost {
+      height: 36px; padding: 0 12px; background: var(--surface-2);
+      border-color: var(--line); color: var(--ink); font-size: 0.82rem;
+    }
+    .sep {
+      display: flex; align-items: center; gap: 12px; margin: 18px 0;
+      color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em;
+    }
+    .sep::before, .sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    .row { display: flex; gap: 8px; }
+    .row .btn-primary { width: auto; padding: 0 18px; flex-shrink: 0; }
+
+    /* Room Layout */
+    .room-layout { display: grid; grid-template-columns: 1fr; gap: 18px; }
+
+    /* Stage (TV Mode + Fullscreen HUD) */
     #tv-shell {
-      display: none;
-      flex-direction: column;
-      background: #05030a;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 18px;
-      overflow: hidden;
-      margin-bottom: 14px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      display: none; flex-direction: column;
+      background: #070709; border: 1px solid var(--line-strong);
+      border-radius: 10px; overflow: hidden;
     }
     #tv-shell.show { display: flex; }
     #tv-shell:fullscreen, #tv-shell:-webkit-full-screen {
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
-      border-radius: 0;
-      border: 0;
-      margin: 0;
+      width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; border: 0;
     }
     #tv-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      background: rgba(13, 9, 26, 0.96);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 14px; background: #111015; border-bottom: 1px solid var(--line); flex-shrink: 0;
+    }
+    .tv-meta { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .tv-code {
+      padding: 3px 8px; border-radius: 5px; background: rgba(214, 187, 134, 0.14);
+      border: 1px solid var(--line-strong); color: var(--brass); font-size: 0.74rem; font-weight: 700;
       flex-shrink: 0;
     }
-    .tv-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex: 1;
-    }
-    .tv-room-badge {
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      font-weight: 800;
-      font-size: 0.7rem;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .tv-now-wrap { min-width: 0; display: flex; flex-direction: column; }
-    .tv-now-label {
-      font-size: 0.58rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--cyan);
-      font-weight: 800;
-    }
-    .tv-now-text {
-      font-size: 0.8rem;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .tv-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .tv-btn {
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
-      white-space: nowrap;
-    }
-    .tv-btn-skip {
-      border-color: rgba(236, 72, 153, 0.5);
-      background: rgba(236, 72, 153, 0.2);
-      color: #fbcfe8;
-    }
-    .tv-btn-fs {
-      border-color: rgba(34, 211, 238, 0.5);
-      background: rgba(34, 211, 238, 0.16);
-      color: var(--cyan);
-    }
-    #player-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background: #05030a;
-    }
-    #tv-shell:fullscreen #player-wrap, #tv-shell:-webkit-full-screen #player-wrap {
-      flex: 1;
-      aspect-ratio: auto;
-      min-height: 0;
-    }
+    .tv-song { min-width: 0; }
+    .tv-song small { display: block; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .tv-song strong { display: block; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tv-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    #player-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #050507; }
+    #tv-shell:fullscreen #player-wrap, #tv-shell:-webkit-full-screen #player-wrap { flex: 1; aspect-ratio: auto; min-height: 0; }
     #player { width: 100%; height: 100%; }
     #idle {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 16px;
-      pointer-events: none;
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 4px; color: var(--muted); pointer-events: none;
     }
-    #idle h3 {
-      margin: 0;
-      font-size: 1.2rem;
-      background: linear-gradient(90deg, #fff, var(--cyan), var(--accent));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    #idle p { color: #a99ec4; margin: 6px 0 0; font-size: 0.82rem; }
+    #idle span { font-size: 1.35rem; color: var(--ink); }
 
-    /* NUMBERED QUEUE BAR SA IBABA NG VIDEO */
     #queue-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 12px;
-      background: #0b0716;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      flex-shrink: 0;
-      overflow: hidden;
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 14px; background: #111015; border-top: 1px solid var(--line); flex-shrink: 0;
     }
-    .q-bar-label {
-      font-size: 0.65rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--gold);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    #queue-strip {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-      flex: 1;
-    }
+    .q-head { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+    #queue-strip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1; }
     #queue-strip::-webkit-scrollbar { display: none; }
     .q-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 9px 4px 5px;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      white-space: nowrap;
-      flex-shrink: 0;
-      font-size: 0.74rem;
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 6px;
+      border-radius: 6px; background: var(--surface); border: 1px solid var(--line);
+      font-size: 0.76rem; white-space: nowrap; flex-shrink: 0;
     }
-    .q-pill.is-next {
-      background: rgba(251, 191, 36, 0.14);
-      border-color: rgba(251, 191, 36, 0.45);
-    }
-    .q-pill-num {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 20px;
-      height: 20px;
-      padding: 0 4px;
-      border-radius: 6px;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #fff;
-      font-size: 0.68rem;
-      font-weight: 800;
-    }
-    .q-pill.is-next .q-pill-num { background: var(--gold); color: #140f24; }
-    .q-pill-title { font-weight: 700; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
-    .q-pill-by { color: #a99ec4; font-size: 0.68rem; }
-    .q-empty { color: #8f84ab; font-size: 0.74rem; white-space: nowrap; }
+    .q-pill.is-next { border-color: var(--line-strong); }
+    .q-idx { color: var(--brass); font-weight: 700; font-size: 0.72rem; }
+    .q-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+    .q-who { color: var(--muted); font-size: 0.7rem; }
 
-    /* TABS & LISTS */
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: rgba(0, 0, 0, 0.35);
-      padding: 5px;
-      border-radius: 14px;
-      margin-bottom: 14px;
+    /* Sub-nav */
+    .subnav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      border-bottom: 1px solid var(--line); padding-bottom: 10px; flex-wrap: wrap;
     }
+    .tabs { display: flex; gap: 4px; }
     .tab {
-      padding: 10px;
-      background: transparent;
-      color: var(--muted);
-      border-radius: 10px;
-      font-size: 0.9rem;
+      padding: 8px 14px; background: transparent; color: var(--muted);
+      border-radius: 6px; font-size: 0.86rem;
     }
-    .tab.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #fff;
+    .tab.active { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
+    .reacts { display: flex; gap: 4px; }
+    .reacts button {
+      width: 34px; height: 34px; background: var(--surface); border-color: var(--line);
+      font-size: 0.95rem; padding: 0;
     }
-    .result-item, .queue-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      margin-top: 8px;
+
+    /* Card Sections */
+    .box {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px;
     }
-    .thumb {
-      width: 68px;
-      height: 46px;
-      border-radius: 8px;
-      object-fit: cover;
-      background: #1e1b2e;
-      flex-shrink: 0;
+    .search-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    .search-row .btn-primary { width: auto; padding: 0 20px; }
+
+    .track {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 0; border-top: 1px solid var(--line);
     }
-    .meta { flex: 1; min-width: 0; }
-    .title {
-      font-size: 0.86rem;
-      font-weight: 700;
-      line-height: 1.25;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+    .track:first-child { border-top: 0; padding-top: 0; }
+    .track img { width: 76px; height: 44px; object-fit: cover; border-radius: 5px; background: var(--surface-2); flex-shrink: 0; }
+    .track-info { flex: 1; min-width: 0; }
+    .track-title { font-size: 0.88rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .action-btn {
+      height: 34px; padding: 0 12px; font-size: 0.78rem; flex-shrink: 0;
+      background: var(--surface-2); border-color: var(--line); color: var(--ink);
     }
-    .sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
-    .btn-res {
-      padding: 8px 11px;
-      border-radius: 10px;
-      font-size: 0.78rem;
-      background: rgba(34, 211, 238, 0.16);
-      color: var(--cyan);
-      border: 1px solid rgba(34, 211, 238, 0.35);
-      flex-shrink: 0;
-      white-space: nowrap;
+    .action-btn.play-now { background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.45); color: var(--ok); }
+    .action-btn.del { color: var(--danger); }
+
+    .now-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-radius: 8px; background: var(--bg);
+      border: 1px solid var(--line-strong); margin-bottom: 14px;
     }
-    .btn-play-now {
-      background: rgba(16, 185, 129, 0.2);
-      color: #6ee7b7;
-      border-color: rgba(16, 185, 129, 0.5);
+    .now-strip small { font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); display: block; }
+    .now-strip strong { font-size: 0.92rem; }
+
+    .share-foot {
+      margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
     }
-    .btn-del {
-      padding: 7px 10px;
-      border-radius: 9px;
-      font-size: 0.74rem;
-      background: rgba(244, 63, 94, 0.15);
-      color: #fda4af;
-    }
-    .num-badge {
-      min-width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      display: grid;
-      place-items: center;
-      font-size: 0.75rem;
-      font-weight: 800;
-      background: rgba(236, 72, 153, 0.2);
-      color: #fbcfe8;
-      flex-shrink: 0;
-    }
-    .num-badge.next { background: var(--gold); color: #140f24; }
-    .now-card {
-      padding: 12px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, rgba(236, 72, 153, 0.18), rgba(34, 211, 238, 0.12));
-      border: 1px solid rgba(251, 191, 36, 0.35);
-      margin-bottom: 10px;
-    }
-    .now-tag { font-size: 0.68rem; color: var(--gold); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-    .now-title { font-weight: 700; font-size: 0.94rem; margin-top: 4px; }
+    .share-foot img { width: 84px; height: 84px; border-radius: 6px; background: #fff; padding: 4px; }
+    .share-meta { flex: 1; min-width: 200px; }
+    .share-url { font-size: 0.76rem; color: var(--muted); word-break: break-all; margin: 4px 0 8px; }
+
+    .empty { color: var(--muted); font-size: 0.85rem; padding: 18px 0; text-align: center; }
     .hidden { display: none !important; }
-    .muted { color: var(--muted); font-size: 0.84rem; text-align: center; padding: 14px 0; }
-    .share-note {
-      font-size: 0.74rem;
-      color: var(--cyan);
-      word-break: break-all;
-      margin-top: 8px;
-      text-align: center;
+
+    @media (max-width: 780px) {
+      .lobby-grid { grid-template-columns: 1fr; }
+      .photo-frame img { height: 210px; }
+      .brand-sub { display: none; }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="header">
-      <div class="logo">🎤 K-Room</div>
-      <div class="header-right">
-        <button class="btn-tv-toggle hidden" id="tv-toggle" onclick="toggleTvMode()">📺 TV Mode</button>
-        <div class="room-pill" id="room-badge">LOBBY</div>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-name serif">K-Room</span>
+        <span class="brand-sub">Private Suite</span>
       </div>
-    </div>
+      <div class="topbar-actions">
+        <button class="chip brass hidden" id="tv-toggle" onclick="toggleTvMode()">TV Stage</button>
+        <div class="chip mono" id="room-badge">LOBBY</div>
+      </div>
+    </header>
 
     <!-- LOBBY -->
-    <div id="lobby" class="card">
-      <span class="label">Pangalan mo</span>
-      <input id="guest-name" placeholder="e.g. MC" style="margin-bottom:12px;">
-      <button class="btn-primary" onclick="createRoom()">+ Create New Room</button>
-      <div class="divider">or join existing room</div>
-      <div class="row">
-        <input id="join-code" placeholder="Enter Room Code">
-        <button class="btn-primary" onclick="joinRoom(document.getElementById('join-code').value)">Join</button>
-      </div>
-    </div>
+    <section id="lobby" class="lobby-grid">
+      <figure class="photo-frame" style="margin:0;">
+        <img src="https://www.tagvenue.com/resize/47/b7/fit-900-600;86076-vip-room-5-room.jpeg" alt="Listening room seating">
+        <figcaption class="photo-caption">
+          <span>Suite Reference</span>
+          <span class="mono">NO LOGIN</span>
+        </figcaption>
+      </figure>
 
-    <!-- INSIDE ROOM -->
-    <div id="room-view" class="hidden">
-      <div id="tv-shell">
+      <div class="panel">
+        <h1 class="serif">Start a session</h1>
+        <p class="lead">One link for guests to queue tracks; one stage toggle when you want the screen.</p>
+
+        <div class="field">
+          <label for="guest-name">Your Name</label>
+          <input id="guest-name" placeholder="e.g. MC">
+        </div>
+        <button class="btn-primary" onclick="createRoom()">Create Room</button>
+
+        <div class="sep">or join</div>
+
+        <div class="row">
+          <input id="join-code" class="mono" placeholder="ROOM CODE">
+          <button class="btn-primary" onclick="joinRoom(document.getElementById('join-code').value)">Join</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROOM -->
+    <main id="room-view" class="room-layout hidden">
+      <section id="tv-shell">
         <div id="tv-topbar">
-          <div class="tv-left">
-            <div class="tv-room-badge">ROOM <span id="tv-room-label">---</span></div>
-            <div class="tv-now-wrap">
-              <div class="tv-now-label">Now Singing</div>
-              <div class="tv-now-text" id="tv-now-playing">Waiting for songs...</div>
+          <div class="tv-meta">
+            <span class="tv-code mono" id="tv-room-label">---</span>
+            <div class="tv-song">
+              <small>Now Singing</small>
+              <strong id="tv-now-playing">Idle</strong>
             </div>
           </div>
-          <div class="tv-right">
-            <button class="tv-btn tv-btn-skip" onclick="nextSong()">⏭ Skip</button>
-            <button class="tv-btn tv-btn-fs" id="fs-btn" onclick="toggleFullscreen()">⛶ Full</button>
+          <div class="tv-controls">
+            <button class="btn-ghost" onclick="nextSong()">Skip</button>
+            <button class="chip brass" id="fs-btn" onclick="toggleFullscreen()">Fullscreen</button>
           </div>
         </div>
 
         <div id="player-wrap">
           <div id="player"></div>
           <div id="idle">
-            <h3>Ready to Sing</h3>
-            <p>Mag-search ng kanta sa ibaba para mag-play agad.</p>
+            <span class="serif">Stage Idle</span>
+            <small>Select a track below to start playback.</small>
           </div>
         </div>
 
         <div id="queue-bar">
-          <div class="q-bar-label">Queue (<span id="tv-q-count">0</span>)</div>
-          <div id="queue-strip">
-            <div class="q-empty">Wala pang naka-reserve</div>
-          </div>
+          <span class="q-head mono">Queue <span id="tv-q-count">0</span></span>
+          <div id="queue-strip"><span class="empty" style="padding:0;">Empty</span></div>
+        </div>
+      </section>
+
+      <div class="subnav">
+        <div class="tabs">
+          <button class="tab active" id="tab-search" onclick="switchTab('search')">Search</button>
+          <button class="tab" id="tab-queue" onclick="switchTab('queue')">Queue (<span id="q-count">0</span>)</button>
+        </div>
+        <div class="reacts" aria-label="Reactions">
+          <button type="button" onclick="sendEmoji('🎤')">🎤</button>
+          <button type="button" onclick="sendEmoji('🔥')">🔥</button>
+          <button type="button" onclick="sendEmoji('👏')">👏</button>
         </div>
       </div>
 
-      <!-- TABS -->
-      <div class="tabs">
-        <button class="tab active" id="tab-search" onclick="switchTab('search')">Search Songs</button>
-        <button class="tab" id="tab-queue" onclick="switchTab('queue')">Queue (<span id="q-count">0</span>)</button>
-      </div>
-
-      <!-- SEARCH TAB -->
-      <div id="panel-search" class="card">
-        <span class="label">Search YouTube Karaoke</span>
-        <form class="row" onsubmit="searchSongs(event)">
-          <input id="search-input" placeholder="Title or artist (e.g. Eraserheads)">
+      <section id="panel-search" class="box">
+        <form class="search-row" onsubmit="searchSongs(event)">
+          <input id="search-input" placeholder="Search title or artist">
           <button class="btn-primary" type="submit">Search</button>
         </form>
-        <div id="search-results"><div class="muted">Mag-type ng kanta para lumabas ang YouTube karaoke results.</div></div>
-      </div>
+        <div id="search-results"><div class="empty">Type a song to search YouTube karaoke tracks.</div></div>
+      </section>
 
-      <!-- QUEUE TAB -->
-      <div id="panel-queue" class="card hidden">
-        <div class="now-card">
-          <div class="now-tag">Now Singing</div>
-          <div class="now-title" id="now-title">Waiting for songs...</div>
-          <div class="sub" id="now-by"></div>
+      <section id="panel-queue" class="box hidden">
+        <div class="now-strip">
+          <div>
+            <small>Now Singing</small>
+            <strong id="now-title">Idle</strong>
+            <div class="track-sub" id="now-by"></div>
+          </div>
+          <button class="btn-ghost" onclick="nextSong()">Skip</button>
         </div>
-        <button class="btn-outline" onclick="nextSong()">⏭ Skip / Next Song</button>
-        <div id="queue-list" style="margin-top:10px;"></div>
-        <div class="divider">Share Room Link</div>
-        <div class="share-note" id="share-link"></div>
-        <button class="btn-outline" onclick="copyShareLink()">📋 Copy Room Link</button>
-      </div>
-    </div>
+
+        <div id="queue-list"></div>
+
+        <div class="share-foot">
+          <img id="qr-img" alt="Room QR">
+          <div class="share-meta">
+            <div class="field" style="margin:0;">
+              <label style="margin-bottom:2px;">Guest Link</label>
+            </div>
+            <div class="share-url mono" id="share-link"></div>
+            <button class="btn-ghost" onclick="copyShareLink()">Copy Link</button>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
   <script>
     const socket = io();
-    let currentRoom = '';
-    let guestName = 'Guest';
-    let tvMode = false;
-    let player = null;
-    let playerReady = false;
-    let ytReady = false;
-    let currentVideoId = null;
+    let currentRoom = '', guestName = 'Guest', tvMode = false;
+    let player = null, playerReady = false, ytReady = false, currentVideoId = null;
     let latestState = { queue: [], current: null };
 
     const params = new URLSearchParams(location.search);
-    if (params.get('room')) {
-      document.getElementById('join-code').value = params.get('room').toUpperCase();
-    }
+    if (params.get('room')) document.getElementById('join-code').value = params.get('room').toUpperCase();
 
-    function onYouTubeIframeAPIReady() {
-      ytReady = true;
-      if (tvMode) initPlayerIfNeeded();
-    }
-
+    function onYouTubeIframeAPIReady() { ytReady = true; if (tvMode) initPlayerIfNeeded(); }
     function initPlayerIfNeeded() {
       if (player || !ytReady) return;
       player = new YT.Player('player', {
-        height: '100%',
-        width: '100%',
-        playerVars: {
-          autoplay: 1,
-          controls: 1,
-          rel: 0,
-          fs: 0,
-          playsinline: 1
-        },
+        height: '100%', width: '100%',
+        playerVars: { autoplay: 1, controls: 1, rel: 0, fs: 0, playsinline: 1 },
         events: {
-          onReady: () => {
-            playerReady = true;
-            syncVideoPlayer();
-          },
-          onStateChange: (e) => {
-            if (e.data === YT.PlayerState.ENDED) nextSong();
-          }
+          onReady: () => { playerReady = true; syncVideoPlayer(); },
+          onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED) nextSong(); }
         }
       });
     }
 
     function setTvMode(enabled) {
       tvMode = enabled;
-      const shell = document.getElementById('tv-shell');
+      document.getElementById('tv-shell').classList.toggle('show', tvMode);
       const btn = document.getElementById('tv-toggle');
-      shell.classList.toggle('show', tvMode);
       btn.classList.toggle('active', tvMode);
-      btn.textContent = tvMode ? '✕ Hide Video' : '📺 TV Mode';
-
-      if (tvMode) {
-        initPlayerIfNeeded();
-        syncVideoPlayer();
-      } else {
-        currentVideoId = null;
-        if (player && playerReady && player.stopVideo) player.stopVideo();
-      }
+      btn.textContent = tvMode ? 'Hide Stage' : 'TV Stage';
+      if (tvMode) { initPlayerIfNeeded(); syncVideoPlayer(); }
+      else { currentVideoId = null; if (player && playerReady && player.stopVideo) player.stopVideo(); }
     }
-
-    function toggleTvMode() {
-      setTvMode(!tvMode);
-    }
+    function toggleTvMode() { setTvMode(!tvMode); }
 
     function toggleFullscreen() {
       const shell = document.getElementById('tv-shell');
       const isFs = document.fullscreenElement || document.webkitFullscreenElement;
       if (!isFs) {
-        if (shell.requestFullscreen) shell.requestFullscreen();
-        else if (shell.webkitRequestFullscreen) shell.webkitRequestFullscreen();
-        if (screen.orientation && screen.orientation.lock) {
-          screen.orientation.lock('landscape').catch(() => {});
-        }
+        (shell.requestFullscreen || shell.webkitRequestFullscreen).call(shell);
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
       } else {
-        if (document.exitFullscreen) document.exitFullscreen();
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
       }
     }
-
     document.addEventListener('fullscreenchange', () => {
-      const isFs = !!document.fullscreenElement;
-      document.getElementById('fs-btn').textContent = isFs ? '✕ Exit' : '⛶ Full';
+      document.getElementById('fs-btn').textContent = document.fullscreenElement ? 'Exit' : 'Fullscreen';
     });
 
     async function createRoom() {
@@ -626,26 +406,23 @@
 
     function joinRoom(code) {
       const clean = (code || '').trim().toUpperCase();
-      if (!clean) return alert('Ilagay ang Room Code!');
+      if (!clean) return alert('Enter a room code.');
       guestName = document.getElementById('guest-name').value.trim() || guestName || 'Guest';
       currentRoom = clean;
-
       socket.emit('join-room', currentRoom);
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('room-view').classList.remove('hidden');
       document.getElementById('tv-toggle').classList.remove('hidden');
-      document.getElementById('room-badge').textContent = `ROOM ${currentRoom}`;
-      document.getElementById('tv-room-label').textContent = currentRoom;
-
-      const shareUrl = `${location.origin}/?room=${currentRoom}`;
+      document.getElementById('room-badge').textContent = clean;
+      document.getElementById('tv-room-label').textContent = clean;
+      const shareUrl = `${location.origin}/?room=${clean}`;
       document.getElementById('share-link').textContent = shareUrl;
+      document.getElementById('qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(shareUrl)}`;
     }
 
     function copyShareLink() {
-      const url = document.getElementById('share-link').textContent;
-      navigator.clipboard.writeText(url).then(() => alert('Link copied! Pwede mo na i-send sa GC.'));
+      navigator.clipboard.writeText(document.getElementById('share-link').textContent).then(() => alert('Link copied.'));
     }
-
     function switchTab(tab) {
       document.getElementById('tab-search').classList.toggle('active', tab === 'search');
       document.getElementById('tab-queue').classList.toggle('active', tab === 'queue');
@@ -653,17 +430,13 @@
       document.getElementById('panel-queue').classList.toggle('hidden', tab !== 'queue');
     }
 
-    // Automatic na pinapalitan ang "▶ Play Now" <-> "+ Reserve" depende kung may playing
+    function sendEmoji(emoji) { socket.emit('reaction', { roomCode: currentRoom, emoji }); }
+
     function refreshSearchButtons() {
       const hasCurrent = !!latestState.current;
-      document.querySelectorAll('.btn-res').forEach((btn) => {
-        if (hasCurrent) {
-          btn.textContent = '+ Reserve';
-          btn.classList.remove('btn-play-now');
-        } else {
-          btn.textContent = '▶ Play Now';
-          btn.classList.add('btn-play-now');
-        }
+      document.querySelectorAll('.action-btn[data-reserve]').forEach((btn) => {
+        btn.textContent = hasCurrent ? '+ Reserve' : 'Play Now';
+        btn.classList.toggle('play-now', !hasCurrent);
       });
     }
 
@@ -672,57 +445,35 @@
       const q = document.getElementById('search-input').value.trim();
       if (!q) return;
       const box = document.getElementById('search-results');
-      box.innerHTML = '<div class="muted">Searching YouTube...</div>';
-
+      box.innerHTML = '<div class="empty">Searching…</div>';
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
         const data = await res.json();
-        if (data.error) return (box.innerHTML = `<div class="muted">${data.error}</div>`);
-        if (!data.items.length) return (box.innerHTML = '<div class="muted">Walang nahanap. Subukan ibang keyword.</div>');
-
+        if (data.error) return (box.innerHTML = `<div class="empty">${escapeHtml(data.error)}</div>`);
+        if (!data.items.length) return (box.innerHTML = '<div class="empty">No results.</div>');
         const isFirst = !latestState.current;
         box.innerHTML = data.items.map(item => `
-          <div class="result-item">
-            <img class="thumb" src="${item.thumbnail}" alt="">
-            <div class="meta">
-              <div class="title">${escapeHtml(item.title)}</div>
-              <div class="sub">${escapeHtml(item.channel)}</div>
+          <div class="track">
+            <img src="${item.thumbnail}" alt="">
+            <div class="track-info">
+              <div class="track-title">${escapeHtml(item.title)}</div>
+              <div class="track-sub">${escapeHtml(item.channel)}</div>
             </div>
-            <button class="btn-res ${isFirst ? 'btn-play-now' : ''}" onclick='reserveSong(${JSON.stringify(item).replace(/'/g, "&#39;")})'>
-              ${isFirst ? '▶ Play Now' : '+ Reserve'}
-            </button>
+            <button class="action-btn ${isFirst ? 'play-now' : ''}" data-reserve="1" onclick='reserveSong(${JSON.stringify(item).replace(/'/g, "&#39;")})'>${isFirst ? 'Play Now' : '+ Reserve'}</button>
           </div>
         `).join('');
-      } catch (err) {
-        box.innerHTML = '<div class="muted">Error sa pag-search. Subukan ulit.</div>';
-      }
+      } catch { box.innerHTML = '<div class="empty">Search failed.</div>'; }
     }
 
     function reserveSong(item) {
       const isFirstSong = !latestState.current;
-
-      socket.emit('add-song', {
-        roomCode: currentRoom,
-        title: item.title,
-        videoId: item.videoId,
-        thumbnail: item.thumbnail,
-        by: guestName
-      });
-
-      // Kung unang kanta ito, automatic na ipakita at i-play sa TV Mode
-      if (isFirstSong) {
-        setTvMode(true);
-      } else {
-        switchTab('queue');
-      }
+      socket.emit('add-song', { roomCode: currentRoom, title: item.title, videoId: item.videoId, thumbnail: item.thumbnail, by: guestName });
+      if (isFirstSong) setTvMode(true); else switchTab('queue');
     }
 
     function nextSong() { socket.emit('next-song', currentRoom); }
     function removeSong(songId) { socket.emit('remove-song', { roomCode: currentRoom, songId }); }
-
-    function escapeHtml(str) {
-      return (str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
+    function escapeHtml(str) { return (str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
 
     function syncVideoPlayer() {
       if (!tvMode || !player || !playerReady || !player.loadVideoById) return;
@@ -732,51 +483,39 @@
         currentVideoId = now.videoId;
         player.loadVideoById(now.videoId);
         if (player.playVideo) player.playVideo();
-      } else if (!now) {
-        currentVideoId = null;
-        if (player.stopVideo) player.stopVideo();
-      }
+      } else if (!now) { currentVideoId = null; if (player.stopVideo) player.stopVideo(); }
     }
 
     socket.on('room-state', (state) => {
       latestState = state;
       const now = state.current;
-
       document.getElementById('q-count').textContent = state.queue.length;
       document.getElementById('tv-q-count').textContent = state.queue.length;
-      document.getElementById('now-title').textContent = now ? now.title : 'Waiting for songs...';
-      document.getElementById('now-by').textContent = now ? `Reserved by ${now.by}` : '';
-      document.getElementById('tv-now-playing').textContent = now ? `${now.title} — ${now.by}` : 'Waiting for songs...';
+      document.getElementById('now-title').textContent = now ? now.title : 'Idle';
+      document.getElementById('now-by').textContent = now ? `Queued by ${now.by}` : '';
+      document.getElementById('tv-now-playing').textContent = now ? `${now.title} — ${now.by}` : 'Idle';
 
       const strip = document.getElementById('queue-strip');
-      if (!state.queue.length) {
-        strip.innerHTML = '<div class="q-empty">Wala pang naka-reserve</div>';
-      } else {
-        strip.innerHTML = state.queue.map((s, i) => `
-          <div class="q-pill ${i === 0 ? 'is-next' : ''}">
-            <span class="q-pill-num">#${i + 1}</span>
-            <span class="q-pill-title">${escapeHtml(s.title)}</span>
-            <span class="q-pill-by">${escapeHtml(s.by)}</span>
-          </div>
-        `).join('');
-      }
+      strip.innerHTML = state.queue.length ? state.queue.map((s, i) => `
+        <div class="q-pill ${i === 0 ? 'is-next' : ''}">
+          <span class="q-idx mono">#${i + 1}</span>
+          <span class="q-name">${escapeHtml(s.title)}</span>
+          <span class="q-who">${escapeHtml(s.by)}</span>
+        </div>
+      `).join('') : '<span class="empty" style="padding:0;">Empty</span>';
 
-      const q = document.getElementById('queue-list');
-      if (!state.queue.length) {
-        q.innerHTML = '<div class="muted">Wala pang naka-reserve sa queue.</div>';
-      } else {
-        q.innerHTML = state.queue.map((s, i) => `
-          <div class="queue-item">
-            <div class="num-badge ${i === 0 ? 'next' : ''}">#${i + 1}</div>
-            <img class="thumb" src="${s.thumbnail || ''}" alt="">
-            <div class="meta">
-              <div class="title">${escapeHtml(s.title)}</div>
-              <div class="sub">by ${escapeHtml(s.by)}</div>
-            </div>
-            <button class="btn-del" onclick="removeSong(${s.id})">X</button>
+      const list = document.getElementById('queue-list');
+      list.innerHTML = state.queue.length ? state.queue.map((s, i) => `
+        <div class="track">
+          <span class="q-idx mono" style="width:28px;">#${i + 1}</span>
+          <img src="${s.thumbnail || ''}" alt="">
+          <div class="track-info">
+            <div class="track-title">${escapeHtml(s.title)}</div>
+            <div class="track-sub">by ${escapeHtml(s.by)}</div>
           </div>
-        `).join('');
-      }
+          <button class="action-btn del" onclick="removeSong(${s.id})">Remove</button>
+        </div>
+      `).join('') : '<div class="empty">No tracks in queue.</div>';
 
       refreshSearchButtons();
       syncVideoPlayer();
