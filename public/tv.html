@@ -2,55 +2,81 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Karaoke Stage — TV</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #080511;
-      --bar: rgba(17, 11, 31, 0.92);
-      --pink: #ff2e93;
-      --cyan: #00e5ff;
-      --gold: #ffd166;
+      --bg: #070510;
+      --bar: rgba(13, 9, 26, 0.94);
+      --pink: #ec4899;
+      --cyan: #22d3ee;
+      --gold: #fbbf24;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
+      padding: 0;
+      height: 100%;
+      width: 100%;
       background: var(--bg);
       color: #fff;
-      font-family: 'Outfit', system-ui, sans-serif;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
       overflow: hidden;
+    }
+    #tv-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      background: var(--bg);
+      position: relative;
     }
     #topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      padding: 12px 22px;
+      gap: 10px;
+      padding: 8px 14px;
       background: var(--bar);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      z-index: 20;
+      flex-shrink: 0;
     }
     .left {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
       min-width: 0;
+      flex: 1;
     }
     .room-badge {
-      padding: 6px 14px;
+      padding: 5px 11px;
       border-radius: 999px;
       background: linear-gradient(135deg, var(--pink), #8b5cf6);
       font-weight: 800;
-      font-size: 0.9rem;
-      letter-spacing: 0.06em;
+      font-size: 0.78rem;
+      letter-spacing: 0.05em;
       white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .now-wrap {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .now-label {
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      font-weight: 800;
     }
     .now-text {
-      font-size: 1.05rem;
+      font-size: 0.88rem;
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
@@ -59,38 +85,53 @@
     .right {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 8px;
       flex-shrink: 0;
     }
     .next-chip {
-      font-size: 0.92rem;
+      font-size: 0.76rem;
       color: var(--gold);
-      background: rgba(255, 209, 102, 0.12);
-      border: 1px solid rgba(255, 209, 102, 0.3);
-      padding: 6px 12px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      padding: 5px 10px;
       border-radius: 999px;
-      max-width: 340px;
+      max-width: 220px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     button {
-      padding: 9px 16px;
-      border-radius: 10px;
-      border: 1px solid rgba(0, 229, 255, 0.4);
-      background: rgba(0, 229, 255, 0.14);
-      color: var(--cyan);
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
       font-family: inherit;
+      font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
-    button:hover { background: rgba(0, 229, 255, 0.25); }
+    .btn-skip {
+      border-color: rgba(236, 72, 153, 0.5);
+      background: rgba(236, 72, 153, 0.2);
+      color: #fbcfe8;
+    }
+    .btn-fs {
+      border-color: rgba(34, 211, 238, 0.5);
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--cyan);
+    }
     #player-wrap {
       flex: 1;
       position: relative;
-      background: radial-gradient(circle at center, rgba(255, 46, 147, 0.12), #05030a 70%);
+      background: #05030a;
+      min-height: 0;
     }
-    #player { width: 100%; height: 100%; }
+    #player {
+      width: 100%;
+      height: 100%;
+    }
     #idle {
       position: absolute;
       inset: 0;
@@ -99,54 +140,146 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 24px;
+      padding: 20px;
       pointer-events: none;
     }
     #idle h2 {
       margin: 0;
-      font-size: clamp(2rem, 4vw, 3.2rem);
+      font-size: clamp(1.4rem, 4vw, 2.8rem);
       background: linear-gradient(90deg, #fff, var(--cyan), var(--pink));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
     #idle p {
-      color: #b7abd4;
-      margin-top: 10px;
-      font-size: 1.1rem;
-    }
-    #ticker {
-      padding: 9px 22px;
-      background: #0d081a;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      color: #d6ccf0;
+      color: #a99ec4;
+      margin-top: 8px;
       font-size: 0.92rem;
+    }
+
+    /* NUMBERED QUEUE BAR SA IBABA */
+    #queue-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      background: #0b0716;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      z-index: 20;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .q-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
       white-space: nowrap;
+      flex-shrink: 0;
+    }
+    #queue-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      flex: 1;
+      padding-bottom: 1px;
+    }
+    #queue-strip::-webkit-scrollbar { display: none; }
+    .q-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px 5px 6px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-size: 0.78rem;
+    }
+    .q-item.is-next {
+      background: rgba(251, 191, 36, 0.12);
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+    .q-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, var(--pink), #8b5cf6);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .q-item.is-next .q-num {
+      background: var(--gold);
+      color: #140f24;
+    }
+    .q-title {
+      font-weight: 700;
+      max-width: 170px;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .q-by {
+      color: #a99ec4;
+      font-size: 0.72rem;
+    }
+    .q-empty {
+      color: #8f84ab;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 640px) {
+      #topbar { padding: 6px 10px; gap: 6px; }
+      .next-chip { display: none; }
+      .room-badge { font-size: 0.7rem; padding: 4px 8px; }
+      .now-text { font-size: 0.8rem; }
+      button { padding: 6px 9px; font-size: 0.72rem; }
+      #queue-bar { padding: 6px 10px; gap: 8px; }
+      .q-title { max-width: 130px; }
     }
   </style>
 </head>
 <body>
-  <div id="topbar">
-    <div class="left">
-      <div class="room-badge">ROOM <span id="room-label">---</span></div>
-      <div class="now-text" id="now-playing">Waiting for songs...</div>
+  <div id="tv-shell">
+    <div id="topbar">
+      <div class="left">
+        <div class="room-badge">ROOM <span id="room-label">---</span></div>
+        <div class="now-wrap">
+          <div class="now-label">Now Singing</div>
+          <div class="now-text" id="now-playing">Waiting for songs...</div>
+        </div>
+      </div>
+      <div class="right">
+        <div class="next-chip" id="next-up">Next: None</div>
+        <button class="btn-skip" onclick="skipSong()">⏭ Skip</button>
+        <button class="btn-fs" id="fs-btn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+      </div>
     </div>
-    <div class="right">
-      <div class="next-chip" id="next-up">Next: None</div>
-      <button onclick="skipSong()">Skip / Next</button>
+
+    <div id="player-wrap">
+      <div id="player"></div>
+      <div id="idle">
+        <h2>Ready to Sing</h2>
+        <p>Mag-reserve ng kanta sa phone para magsimula.</p>
+      </div>
+    </div>
+
+    <div id="queue-bar">
+      <div class="q-label">Queue (<span id="q-count">0</span>)</div>
+      <div id="queue-strip">
+        <div class="q-empty">Wala pang naka-reserve — add songs from your phone</div>
+      </div>
     </div>
   </div>
-
-  <div id="player-wrap">
-    <div id="player"></div>
-    <div id="idle">
-      <h2>Ready to Sing</h2>
-      <p>Buksan ang link sa phone para mag-reserve ng YouTube karaoke song.</p>
-    </div>
-  </div>
-
-  <div id="ticker">Queue: Empty</div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
@@ -159,8 +292,15 @@
 
     function onYouTubeIframeAPIReady() {
       player = new YT.Player('player', {
-        height: '100%', width: '100%',
-        playerVars: { autoplay: 1, controls: 1, rel: 0 },
+        height: '100%',
+        width: '100%',
+        playerVars: {
+          autoplay: 1,
+          controls: 1,
+          rel: 0,
+          fs: 0,
+          playsinline: 1
+        },
         events: {
           onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED) skipSong(); }
         }
@@ -168,22 +308,57 @@
       socket.emit('join-room', roomCode);
     }
 
+    function escapeHtml(str) {
+      return (str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function toggleFullscreen() {
+      const shell = document.getElementById('tv-shell');
+      const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+
+      if (!isFs) {
+        if (shell.requestFullscreen) shell.requestFullscreen();
+        else if (shell.webkitRequestFullscreen) shell.webkitRequestFullscreen();
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const isFs = !!document.fullscreenElement;
+      document.getElementById('fs-btn').textContent = isFs ? '✕ Exit' : '⛶ Fullscreen';
+    });
+
     socket.on('room-state', (state) => {
       const now = state.current;
       const next = state.queue[0];
 
       document.getElementById('now-playing').textContent = now
-        ? `Now Singing: ${now.title} — ${now.by}`
+        ? `${now.title} — ${now.by}`
         : 'Waiting for songs...';
       document.getElementById('next-up').textContent = next
         ? `Next: ${next.title} (${next.by})`
         : 'Next: None';
       document.getElementById('idle').style.display = now ? 'none' : 'flex';
 
-      const tickerText = state.queue.length
-        ? 'Up Next: ' + state.queue.map((s, i) => `${i + 1}. ${s.title} (${s.by})`).join('  •  ')
-        : 'Queue is empty — add songs from your phone';
-      document.getElementById('ticker').textContent = tickerText;
+      document.getElementById('q-count').textContent = state.queue.length;
+      const strip = document.getElementById('queue-strip');
+
+      if (!state.queue.length) {
+        strip.innerHTML = '<div class="q-empty">Wala pang naka-reserve — add songs from your phone</div>';
+      } else {
+        strip.innerHTML = state.queue.map((s, i) => `
+          <div class="q-item ${i === 0 ? 'is-next' : ''}">
+            <span class="q-num">#${i + 1}</span>
+            <span class="q-title">${escapeHtml(s.title)}</span>
+            <span class="q-by">${escapeHtml(s.by)}</span>
+          </div>
+        `).join('');
+      }
 
       if (now && now.videoId !== currentVideoId && player && player.loadVideoById) {
         currentVideoId = now.videoId;
