@@ -131,12 +131,20 @@
   <script src="https://www.youtube.com/iframe_api"></script>
   <script>
     const socket = io();
-    let currentRoom = '', guestName = 'Guest', tvMode = false;
-    let player = null, playerReady = false, ytReady = false, currentVideoId = null;
+    let currentRoom = '';
+    let guestName = 'Guest';
+    let tvMode = false;
+    let player = null;
+    let playerReady = false;
+    let ytReady = false;
+    let currentVideoId = null;
     let latestState = { queue: [], current: null };
+    let audioCtx = null;
 
     const params = new URLSearchParams(location.search);
-    if (params.get('room')) document.getElementById('join-code').value = params.get('room').toUpperCase();
+    if (params.get('room')) {
+      document.getElementById('join-code').value = params.get('room').toUpperCase();
+    }
 
     function onYouTubeIframeAPIReady() {
       ytReady = true;
@@ -150,10 +158,85 @@
         width: '100%',
         playerVars: { autoplay: 1, controls: 1, rel: 0, fs: 0, playsinline: 1 },
         events: {
-          onReady: () => { playerReady = true; syncVideoPlayer(); },
-          onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED) nextSong(); }
+          onReady: () => {
+            playerReady = true;
+            syncVideoPlayer();
+          },
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.ENDED) nextSong();
+          }
         }
       });
+    }
+
+    function unlockAudio() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playReactionSound(emoji) {
+      if (!tvMode) return;
+      unlockAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+
+      if (emoji === '👏') {
+        [0, 0.08, 0.16, 0.25].forEach((offset, i) => {
+          const bufferSize = Math.floor(audioCtx.sampleRate * 0.14);
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let j = 0; j < bufferSize; j++) {
+            data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (bufferSize * 0.35));
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1350 + i * 180;
+          filter.Q.value = 0.9;
+
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.35, now + offset + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
+
+          noise.connect(filter).connect(gain).connect(audioCtx.destination);
+          noise.start(now + offset);
+        });
+      } else if (emoji === '🎤') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(990, now + 0.14);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+      } else {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.25);
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 1400;
+
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(filter).connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.29);
+      }
     }
 
     function setTvMode(enabled) {
@@ -163,6 +246,7 @@
       btn.classList.toggle('active', tvMode);
       btn.textContent = tvMode ? 'Hide Stage' : 'TV Stage';
       if (tvMode) {
+        unlockAudio();
         initPlayerIfNeeded();
         syncVideoPlayer();
       } else {
@@ -191,6 +275,7 @@
     });
 
     async function createRoom() {
+      unlockAudio();
       guestName = document.getElementById('guest-name').value.trim() || 'Host';
       const res = await fetch('/api/create-room', { method: 'POST' });
       const data = await res.json();
@@ -198,6 +283,7 @@
     }
 
     function joinRoom(code) {
+      unlockAudio();
       const clean = (code || '').trim().toUpperCase();
       if (!clean) return alert('Enter a room code.');
       guestName = document.getElementById('guest-name').value.trim() || guestName || 'Guest';
@@ -226,7 +312,9 @@
 
     function sendEmoji(emoji) {
       if (!currentRoom) return;
+      unlockAudio();
       spawnEmoji(emoji);
+      playReactionSound(emoji);
       socket.emit('reaction', { roomCode: currentRoom, emoji });
     }
 
@@ -241,7 +329,10 @@
       setTimeout(() => el.remove(), 2200);
     }
 
-    socket.on('reaction', ({ emoji }) => spawnEmoji(emoji));
+    socket.on('reaction', ({ emoji }) => {
+      spawnEmoji(emoji);
+      playReactionSound(emoji);
+    });
 
     function refreshSearchButtons() {
       const hasCurrent = !!latestState.current;
@@ -293,6 +384,7 @@
 
     function nextSong() { socket.emit('next-song', currentRoom); }
     function removeSong(songId) { socket.emit('remove-song', { roomCode: currentRoom, songId }); }
+
     function escapeHtml(str) {
       return (str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
