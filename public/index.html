@@ -25,7 +25,7 @@
     <!-- LOBBY -->
     <section id="lobby" class="lobby-grid">
       <figure class="photo-frame">
-        <img src="/lounge.jpeg" alt="Encore private listening suite">
+        <img src="/lounge.jpg" alt="Encore private listening suite">
         <figcaption class="photo-caption">
           <span>Private Listening Lounge</span>
           <span class="mono">NO ACCOUNT</span>
@@ -89,19 +89,32 @@
         </div>
 
         <div id="player-wrap">
-          <div id="player"></div>
+          <!-- Full-stage Up Next Spotlight (swaps in during last 10 seconds) -->
+          <div id="up-next-stage" aria-live="polite">
+            <div class="up-next-inner">
+              <img id="up-next-thumb" class="up-next-thumb" src="" alt="">
+              <div class="up-next-copy">
+                <div class="up-next-badge mono">
+                  <span>UP NEXT</span>
+                  <span id="up-next-countdown">10s</span>
+                </div>
+                <h2 class="up-next-title serif" id="up-next-title"></h2>
+                <div class="up-next-by" id="up-next-by"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- YouTube Player (shrinks to bottom-right PiP during Up Next Swap) -->
+          <div id="video-stage">
+            <div id="player"></div>
+          </div>
+
           <div id="emoji-layer"></div>
 
           <div id="embed-error">
             <strong>Playback Restricted</strong>
             <p id="embed-error-msg">Embedding is disabled for this video. Skipping to the next track…</p>
             <button class="btn-ghost" onclick="skipNowAfterError()">Skip Now</button>
-          </div>
-
-          <div id="up-next-toast" aria-live="polite">
-            <small>Up Next</small>
-            <strong id="toast-title"></strong>
-            <span id="toast-by"></span>
           </div>
 
           <div id="idle">
@@ -234,28 +247,44 @@
       }, 3000);
     }
 
+    function clearSwapState() {
+      const wrap = document.getElementById('player-wrap');
+      if (wrap) wrap.classList.remove('swap-active');
+    }
+
+    // Swaps YouTube into bottom-right PiP & expands Up Next to full stage in the last 10 seconds
     function startUpNextMonitor() {
       if (upNextTimer) return;
       upNextTimer = setInterval(() => {
-        const toast = document.getElementById('up-next-toast');
-        if (!toast) return;
+        const wrap = document.getElementById('player-wrap');
+        if (!wrap) return;
+
         if (!tvMode || !player || !playerReady || !latestState.queue.length || !player.getDuration) {
-          toast.classList.remove('visible');
+          wrap.classList.remove('swap-active');
           return;
         }
+
         const duration = player.getDuration();
         const currentTime = player.getCurrentTime();
         const remaining = duration - currentTime;
 
         if (duration > 0 && remaining > 0 && remaining <= 10) {
           const next = latestState.queue[0];
-          document.getElementById('toast-title').textContent = next.title;
-          document.getElementById('toast-by').textContent = `Reserved by ${next.by} · in ${Math.ceil(remaining)}s`;
-          toast.classList.add('visible');
+          document.getElementById('up-next-title').textContent = next.title;
+          document.getElementById('up-next-by').textContent = `Reserved by ${next.by}`;
+          document.getElementById('up-next-countdown').textContent = `IN ${Math.ceil(remaining)}s`;
+          const thumbEl = document.getElementById('up-next-thumb');
+          if (next.thumbnail) {
+            thumbEl.src = next.thumbnail;
+            thumbEl.style.display = 'block';
+          } else {
+            thumbEl.style.display = 'none';
+          }
+          wrap.classList.add('swap-active');
         } else {
-          toast.classList.remove('visible');
+          wrap.classList.remove('swap-active');
         }
-      }, 500);
+      }, 400);
     }
 
     function stopUpNextMonitor() {
@@ -263,8 +292,7 @@
         clearInterval(upNextTimer);
         upNextTimer = null;
       }
-      const toast = document.getElementById('up-next-toast');
-      if (toast) toast.classList.remove('visible');
+      clearSwapState();
     }
 
     function onYouTubeIframeAPIReady() {
@@ -286,11 +314,12 @@
           },
           onStateChange: (e) => {
             if (e.data === YT.PlayerState.ENDED) {
-              document.getElementById('up-next-toast').classList.remove('visible');
+              clearSwapState();
               nextSong();
             }
           },
           onError: () => {
+            clearSwapState();
             handleEmbedError();
           }
         }
@@ -498,14 +527,14 @@
       if (now && now.videoId !== currentVideoId) {
         currentVideoId = now.videoId;
         clearErrorOverlay();
-        document.getElementById('up-next-toast').classList.remove('visible');
+        clearSwapState();
         const elapsedSec = now.startedAt ? Math.max(0, Math.floor((Date.now() - now.startedAt) / 1000)) : 0;
         player.loadVideoById({ videoId: now.videoId, startSeconds: elapsedSec });
         if (player.playVideo) player.playVideo();
       } else if (!now) {
         currentVideoId = null;
         clearErrorOverlay();
-        document.getElementById('up-next-toast').classList.remove('visible');
+        clearSwapState();
         if (player.stopVideo) player.stopVideo();
       }
     }
